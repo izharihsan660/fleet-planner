@@ -14,7 +14,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Textarea } from '@/Components/ui/textarea';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 
@@ -89,6 +89,15 @@ function QueueActionBadge({ item }: { item: ApprovalQueueItem }) {
 }
 
 /** Lebih dari 48 jam menunggu ditandai server lewat is_warning. */
+function BaselineMissingHint({ item }: { item: ApprovalQueueItem }) {
+    return (
+        <p className="text-xs text-muted-foreground">
+            Tidak bisa diproses di antrean ini.{' '}
+            <Link className="font-medium text-primary hover:underline" href={route('work-orders.show', item.work_order_id)}>Buka Rincian PK</Link>
+        </p>
+    );
+}
+
 function WaitingBadge({ item }: { item: ApprovalQueueItem }) {
     return <StatusBadge tone={item.is_warning ? 'warning' : 'neutral'}>{item.waiting_label}</StatusBadge>;
 }
@@ -162,8 +171,11 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
         setSelectedIds((current) => current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]);
     };
 
+    // Item tanpa data awal tidak bisa diproses di antrean, jadi tidak ikut terpilih.
+    const selectableItems = useMemo(() => items.filter((item) => !item.baseline_missing), [items]);
+    const allSelected = selectableItems.length > 0 && selectedIds.length === selectableItems.length;
     const toggleAll = () => {
-        setSelectedIds((current) => current.length === items.length ? [] : items.map((item) => item.id));
+        setSelectedIds(allSelected ? [] : selectableItems.map((item) => item.id));
     };
 
     const runFilters = () => {
@@ -202,6 +214,14 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
     const submitDecision = () => {
         form.post(route('approval-queue.store'), {
             preserveScroll: true,
+            onError: (errors) => {
+                // Tutup dialog supaya pesan item bermasalah di atas tabel terlihat.
+                if (errors.item_ids) {
+                    setShowApproveConfirm(false);
+                    setShowRejectConfirm(false);
+                    setIsActionPanelOpen(false);
+                }
+            },
             onSuccess: () => {
                 setSelectedIds([]);
                 setIsActionPanelOpen(false);
@@ -253,6 +273,9 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                         </form>
                     </section>
 
+                    {form.errors.item_ids && (
+                        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-200">{form.errors.item_ids}</div>
+                    )}
                     <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
                             <div>
@@ -260,7 +283,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                 <p className="text-xs text-muted-foreground">Paling lama menunggu ada di atas. Lebih dari 48 jam ditandai kuning.</p>
                             </div>
                             <label className="flex items-center gap-2 text-sm text-muted-foreground md:hidden">
-                                <Checkbox aria-label="Pilih semua item" checked={items.length > 0 && selectedIds.length === items.length} disabled={items.length === 0} onCheckedChange={toggleAll} />
+                                <Checkbox aria-label="Pilih semua item" checked={allSelected} disabled={selectableItems.length === 0} onCheckedChange={toggleAll} />
                                 Pilih semua
                             </label>
                         </div>
@@ -270,7 +293,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                 <TableHeader className="bg-muted/50">
                                     <TableRow>
                                         <TableHead className="w-12 px-4">
-                                            <Checkbox aria-label="Pilih semua item" checked={items.length > 0 && selectedIds.length === items.length} disabled={items.length === 0} onCheckedChange={toggleAll} />
+                                            <Checkbox aria-label="Pilih semua item" checked={allSelected} disabled={selectableItems.length === 0} onCheckedChange={toggleAll} />
                                         </TableHead>
                                         <TableHead className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Unit & Pengajuan</TableHead>
                                         <TableHead className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Diajukan</TableHead>
@@ -286,7 +309,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                         return (
                                             <TableRow key={item.id} data-state={isSelected ? 'selected' : undefined} className={cn(isSelected && 'bg-brand-soft/60 hover:bg-brand-soft/60 data-[state=selected]:bg-brand-soft/60')}>
                                                 <TableCell className="px-4 py-3 align-top">
-                                                    <Checkbox aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={isSelected} onCheckedChange={() => toggleItem(item.id)} />
+                                                    <Checkbox aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={isSelected} disabled={item.baseline_missing} onCheckedChange={() => toggleItem(item.id)} />
                                                 </TableCell>
                                                 <TableCell className="max-w-md px-3 py-3 align-top">
                                                     <div className="flex items-start gap-3">
@@ -298,6 +321,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                                                 <QueueActionBadge item={item} />
                                                             </div>
                                                             <p className="whitespace-normal text-xs text-muted-foreground">{item.reason || 'Tidak ada alasan tambahan.'}</p>
+                                                            {item.baseline_missing && <BaselineMissingHint item={item} />}
                                                             <p className="text-xs text-muted-foreground">KM saat ini: {item.current_odo.toLocaleString('id-ID')}{item.baseline_incomplete && ' (data awal belum lengkap)'}</p>
                                                         </div>
                                                     </div>
@@ -331,7 +355,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                             itemName={item.item_name}
                                             plate={item.plate_number}
                                             subtitle={`${item.site_name} · ${item.submitted_by_name}, ${formatDate(item.submitted_date)}`}
-                                            menu={<Checkbox className="mt-1" aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={isSelected} onCheckedChange={() => toggleItem(item.id)} />}
+                                            menu={<Checkbox className="mt-1" aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={isSelected} disabled={item.baseline_missing} onCheckedChange={() => toggleItem(item.id)} />}
                                         />
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="text-sm font-medium text-foreground">{item.item_name}</span>
@@ -339,6 +363,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                             <WaitingBadge item={item} />
                                         </div>
                                         <p className="text-xs text-muted-foreground">{item.reason || 'Tidak ada alasan tambahan.'}</p>
+                                        {item.baseline_missing && <BaselineMissingHint item={item} />}
                                         <p className="text-xs text-muted-foreground">KM saat ini: {item.current_odo.toLocaleString('id-ID')}{item.baseline_incomplete && ' (data awal belum lengkap)'}</p>
                                         <div className="grid grid-cols-2 gap-3 text-sm">
                                             <div>

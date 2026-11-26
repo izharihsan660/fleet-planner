@@ -112,6 +112,24 @@ class ApprovalQueueController extends Controller
         $payload = $request->validated();
         $processedCount = 0;
 
+        // Periksa semua item dulu, supaya satu item bermasalah tidak membuat
+        // seluruh pilihan gagal dengan halaman error; tampilkan item mana saja.
+        $unprocessable = WorkOrderItem::query()
+            ->applicable()
+            ->with(['workOrder.unit:id,current_plate', 'unitPlanning', 'planningItem:id,name'])
+            ->whereKey($payload['item_ids'])
+            ->get()
+            ->reject(fn (WorkOrderItem $item): bool => in_array($item->status, ['replace', 'postpone', 'pending_create'], true)
+                && ($item->unitPlanning?->isDueEligible() ?? false));
+
+        if ($unprocessable->isNotEmpty()) {
+            return back()->withErrors(['item_ids' => sprintf(
+                'Tidak ada yang diproses. %d item tidak bisa diproses di antrean ini (data awal belum diisi atau statusnya sudah berubah): %s. Muat ulang halaman, lalu proses item tersebut dari Rincian PK.',
+                $unprocessable->count(),
+                $unprocessable->map(fn (WorkOrderItem $item): string => trim(($item->workOrder?->unit?->current_plate ?? '-').' '.($item->planningItem?->name ?? '')))->take(5)->implode(', ').($unprocessable->count() > 5 ? ', …' : ''),
+            )]);
+        }
+
         DB::transaction(function () use ($payload, $request, $notifications, &$processedCount): void {
             foreach ($payload['item_ids'] as $itemId) {
                 $item = WorkOrderItem::query()

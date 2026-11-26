@@ -222,13 +222,38 @@ class ApprovalQueueTest extends TestCase
             );
 
         $this->actingAs($spv)
+            ->from(route('approval-queue.index'))
             ->post(route('approval-queue.store'), [
                 'decision' => 'approve',
                 'item_ids' => [$zeroBaselineItem->id],
             ])
-            ->assertStatus(422);
+            ->assertRedirect(route('approval-queue.index'))
+            ->assertSessionHasErrors('item_ids');
 
         $this->assertSame('replace', $zeroBaselineItem->refresh()->status);
+    }
+
+    /**
+     * "Pilih semua" dulu ikut memilih item tanpa data awal, lalu server
+     * menolak seluruh batch dengan halaman error 422. Sekarang tidak ada item
+     * yang diproses sebagian, dan pesannya menyebut item yang bermasalah.
+     */
+    public function test_batch_with_an_unprocessable_item_returns_a_clear_error_and_processes_nothing(): void
+    {
+        [$spv, $replaceItem, $postponeItem] = $this->createApprovalScenario();
+        $replaceItem->unitPlanning()->update(['last_done_km' => 0, 'last_done_date' => null, 'next_due_date' => null]);
+
+        $this->actingAs($spv)
+            ->from(route('approval-queue.index'))
+            ->post(route('approval-queue.store'), [
+                'decision' => 'approve',
+                'item_ids' => [$postponeItem->id, $replaceItem->id],
+            ])
+            ->assertRedirect(route('approval-queue.index'))
+            ->assertSessionHasErrors(['item_ids' => 'Tidak ada yang diproses. 1 item tidak bisa diproses di antrean ini (data awal belum diisi atau statusnya sudah berubah): KT 1001 AA Filter Oli. Muat ulang halaman, lalu proses item tersebut dari Rincian PK.']);
+
+        $this->assertSame('postpone', $postponeItem->refresh()->status);
+        $this->assertSame('replace', $replaceItem->refresh()->status);
     }
 
     public function test_approval_queue_shows_all_pending_items_from_the_same_work_order(): void
@@ -416,6 +441,46 @@ class ApprovalQueueTest extends TestCase
     /**
      * @return array{0: User, 1: WorkOrderItem, 2: WorkOrderItem}
      */
+    public function test_batch_approve_handles_several_items_from_the_same_work_order(): void
+    {
+        [$spv, $replaceItem, $postponeItem] = $this->createApprovalScenario();
+        $workOrder = $replaceItem->workOrder;
+        $planner = User::query()->where('role', UserRole::PlannerArea->value)->firstOrFail();
+        $siblings = collect(['pending_create', 'postpone', 'replace'])->map(function (string $status, int $index) use ($workOrder, $planner): WorkOrderItem {
+            $planningItem = PlanningItem::query()->create(['name' => 'Item Tambahan '.$index, 'interval_km' => 10000, 'interval_days' => 90]);
+            $planning = UnitPlanning::query()->create([
+                'unit_id' => $workOrder->unit_id,
+                'planning_item_id' => $planningItem->id,
+                'last_done_km' => 1000,
+                'last_done_date' => today()->subDays(90)->toDateString(),
+                'next_due_km' => 10000,
+                'next_due_date' => today()->addDays(30)->toDateString(),
+            ]);
+
+            return WorkOrderItem::query()->create([
+                'work_order_id' => $workOrder->id,
+                'unit_planning_id' => $planning->id,
+                'planning_item_id' => $planningItem->id,
+                'status' => $status,
+                'action' => $status === 'pending_create' ? null : $status,
+                'reason' => 'Alasan dari Planner Area.',
+                'new_due_km' => $status === 'postpone' ? 15000 : null,
+                'new_due_date' => $status === 'postpone' ? today()->addDays(60)->toDateString() : null,
+                'scheduled_date' => today()->addDay()->toDateString(),
+                'submitted_by' => $planner->id,
+                'submitted_at' => now(),
+            ]);
+        });
+        $itemIds = $siblings->pluck('id')->push($replaceItem->id, $postponeItem->id)->all();
+
+        $this->actingAs($spv)
+            ->post(route('approval-queue.store'), ['decision' => 'approve', 'item_ids' => $itemIds])
+            ->assertRedirect(route('approval-queue.index'))
+            ->assertSessionHas('status', '5 item berhasil disetujui.');
+
+        $this->assertSame(0, WorkOrderItem::query()->whereIn('id', $itemIds)->whereIn('status', ['replace', 'postpone', 'pending_create'])->count());
+    }
+
     private function createApprovalScenario(): array
     {
         $spv = User::factory()->create(['role' => UserRole::SpvHo]);
