@@ -139,7 +139,7 @@ class DashboardController extends Controller
             'status_counts' => $statusCounts,
             'status_chart' => [
                 ['key' => 'on_hold', 'label' => 'Menunggu', 'value' => $statusCounts['on_hold'], 'color' => 'var(--chart-2)'],
-                ['key' => 'waiting_approval', 'label' => 'Menunggu Approval', 'value' => $statusCounts['waiting_approval'], 'color' => 'var(--chart-4)'],
+                ['key' => 'waiting_approval', 'label' => 'Menunggu Persetujuan', 'value' => $statusCounts['waiting_approval'], 'color' => 'var(--chart-4)'],
                 ['key' => 'in_progress', 'label' => 'Sedang Dikerjakan', 'value' => $statusCounts['in_progress'], 'color' => 'var(--primary)'],
                 ['key' => 'complete_this_month', 'label' => 'Selesai Bulan Ini', 'value' => $statusCounts['complete_this_month'], 'color' => 'var(--chart-3)'],
                 ['key' => 'overdue', 'label' => 'Terlambat', 'value' => $statusCounts['overdue'], 'color' => 'var(--destructive)'],

@@ -312,7 +312,7 @@ class ReportHistoryTest extends TestCase
             ->get()
             ->each(function (Notification $notification): void {
                 $this->assertSame(2, $notification->data['overdue_count']);
-                $this->assertStringContainsString('2 WO menunggu tindakan', $notification->message);
+                $this->assertStringContainsString('2 PK menunggu tindakan', $notification->message);
             });
     }
 
@@ -401,7 +401,7 @@ class ReportHistoryTest extends TestCase
             'planning_item_id' => $planningItem->id,
             'action' => 'blocked',
             'status' => 'blocked',
-            'reason' => 'Menunggu part',
+            'reason' => 'Menunggu suku cadang',
         ]);
         WorkOrderItem::query()->create([
             'work_order_id' => $workOrder->id,

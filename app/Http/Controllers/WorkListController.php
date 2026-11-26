@@ -115,7 +115,7 @@ class WorkListController extends Controller
                     'scheduled_date' => $item->scheduled_date?->toDateString(),
                     'is_scheduled' => $item->isScheduled(),
                     'status_label' => $baselineMissing
-                        ? 'Baseline Belum Diisi'
+                        ? 'Data Awal Belum Diisi'
                         : ($item->status === 'overdue' ? 'Telat '.$lateDays.' hari' : ($item->status === 'in_progress' ? 'Sedang dikerjakan' : 'Aman')),
                 ];
             })
@@ -224,11 +224,11 @@ class WorkListController extends Controller
                     }
 
                     if (! ($item->unitPlanning?->isDueEligible() ?? false)) {
-                        abort(422, 'Baseline item belum diisi. Isi baseline sebelum memproses task ini.');
+                        abort(422, 'Data awal item belum diisi. Isi data awal sebelum memproses tugas ini.');
                     }
 
                     if ($workOrder->unit?->status === 'breakdown') {
-                        abort(422, 'Unit sedang Breakdown. Input KM baru dan isi part yang diganti sebelum melanjutkan aksi normal.');
+                        abort(422, 'Unit sedang rusak. Input KM baru dan isi suku cadang yang diganti sebelum melanjutkan aksi normal.');
                     }
 
                     match ($group['action']) {

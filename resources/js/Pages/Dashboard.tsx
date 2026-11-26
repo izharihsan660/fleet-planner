@@ -70,7 +70,7 @@ type DashboardProps = PageProps<{
 
 const statusLabels: Record<keyof PlannerStatusCounts, string> = {
     on_hold: 'Menunggu',
-    waiting_approval: 'Menunggu Approval',
+    waiting_approval: 'Menunggu Persetujuan',
     in_progress: 'Sedang Dikerjakan',
     complete_this_month: 'Selesai Bulan Ini',
     overdue: 'Terlambat',
@@ -79,8 +79,8 @@ const statusLabels: Record<keyof PlannerStatusCounts, string> = {
 export default function Dashboard({ auth, overdueBanner, plannerDashboard }: DashboardProps) {
     const canSeeOverdueBanner = ['superadmin', 'spv_ho'].includes(auth.user.role) && overdueBanner.count > overdueBanner.threshold;
     const menuSuggestions = {
-        superadmin: 'Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Antrian Approval, Laporan, Master Data, dan Manajemen Pengguna.',
-        spv_ho: 'Gunakan menu di sisi kiri untuk membuka Antrian Approval, Perintah Kerja (PK), Pemakaian Tinggi, Proyeksi, Laporan, dan Master Data.',
+        superadmin: 'Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Antrian Persetujuan, Laporan, Master Data, dan Manajemen Pengguna.',
+        spv_ho: 'Gunakan menu di sisi kiri untuk membuka Antrian Persetujuan, Perintah Kerja (PK), Pemakaian Tinggi, Proyeksi, Laporan, dan Master Data.',
         planner_area: 'Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Input KM, Riwayat Inspeksi, Pemakaian Tinggi, Proyeksi, dan Laporan.',
         mekanik: 'Kamu akan diarahkan ke Tugas Saya untuk melihat pekerjaan yang perlu diselesaikan.',
     }[auth.user.role] ?? 'Gunakan menu di sisi kiri untuk membuka halaman yang tersedia untuk akun kamu.';

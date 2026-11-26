@@ -199,7 +199,7 @@ class BlockedBreakdownTest extends TestCase
         $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
             'unit_planning_id' => $planning->id,
             'completed_odo' => 1500,
-        ])->assertRedirect()->assertSessionHas('status', 'Inspeksi breakdown tersimpan, cycle lanjut normal.');
+        ])->assertRedirect()->assertSessionHas('status', 'Inspeksi unit rusak tersimpan, siklus berjalan normal kembali.');
 
         $planning->refresh();
 

@@ -36,10 +36,10 @@ class UpdateUnitPlanningBaselineRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'last_done_date.required_without' => 'Isi Tanggal Terakhir atau Due Date.',
-            'next_due_date.required_without' => 'Isi Tanggal Terakhir atau Due Date.',
+            'last_done_date.required_without' => 'Isi Tanggal Terakhir atau Tanggal Jatuh Tempo.',
+            'next_due_date.required_without' => 'Isi Tanggal Terakhir atau Tanggal Jatuh Tempo.',
             'last_done_date.before_or_equal' => 'Tanggal Terakhir tidak boleh di masa depan.',
-            'next_due_date.after_or_equal' => 'Due Date tidak boleh di masa lalu.',
+            'next_due_date.after_or_equal' => 'Tanggal jatuh tempo tidak boleh di masa lalu.',
         ];
     }
 }

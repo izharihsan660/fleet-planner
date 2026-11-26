@@ -131,7 +131,7 @@ function useNavigationGroups(role: UserRole): NavigationGroup[] {
                 icon: ListChecks,
             },
             canAccess(role, ['superadmin', 'spv_ho']) && {
-                label: 'Antrian Approval',
+                label: 'Antrian Persetujuan',
                 href: route('approval-queue.index'),
                 active: route().current('approval-queue.*'),
                 icon: ClipboardCheck,
@@ -174,7 +174,7 @@ function useNavigationGroups(role: UserRole): NavigationGroup[] {
                         active: route().current('planning-item-overrides.*'),
                         icon: SlidersHorizontal,
                     },
-                    { label: 'Import Data', href: route('maintenance-imports.index'), active: route().current('maintenance-imports.*'), icon: Upload },
+                    { label: 'Impor Data', href: route('maintenance-imports.index'), active: route().current('maintenance-imports.*'), icon: Upload },
                     { label: 'Pengaturan Sistem', href: route('system-thresholds.index'), active: route().current('system-thresholds.*'), icon: Settings },
                 ],
             });
@@ -220,8 +220,8 @@ function Sidebar({ groups, collapsed, onNavigate, onToggleCollapsed }: SidebarPr
                         type="button"
                         onClick={onToggleCollapsed}
                         className="rounded-md p-1.5 text-muted-foreground transition hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        aria-label="Ciutkan sidebar"
-                        title="Ciutkan sidebar"
+                        aria-label="Ciutkan menu samping"
+                        title="Ciutkan menu samping"
                     >
                         <CollapseIcon className="size-4" aria-hidden="true" />
                     </button>
@@ -271,8 +271,8 @@ function Sidebar({ groups, collapsed, onNavigate, onToggleCollapsed }: SidebarPr
                         type="button"
                         onClick={onToggleCollapsed}
                         className="flex w-full justify-center rounded-md p-2 text-muted-foreground transition hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        aria-label="Lebarkan sidebar"
-                        title="Lebarkan sidebar"
+                        aria-label="Lebarkan menu samping"
+                        title="Lebarkan menu samping"
                     >
                         <CollapseIcon className="size-4" aria-hidden="true" />
                     </button>

@@ -14,8 +14,8 @@ class BlockedBreakdownService
     {
         $item->loadMissing('unitPlanning:id,is_excluded,last_done_km,last_done_date,next_due_km,next_due_date');
 
-        abort_if($item->unitPlanning?->is_excluded, 422, 'Planning item ini ditandai Tidak Berlaku untuk unit tersebut.');
-        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Baseline item belum diisi. Isi baseline sebelum memproses task ini.');
+        abort_if($item->unitPlanning?->is_excluded, 422, 'Item perawatan ini ditandai Tidak Berlaku untuk unit tersebut.');
+        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Data awal item belum diisi. Isi data awal sebelum memproses tugas ini.');
 
         $item->update([
             'status' => 'blocked',

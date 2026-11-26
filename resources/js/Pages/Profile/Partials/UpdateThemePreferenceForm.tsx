@@ -5,9 +5,9 @@ import { cn } from '@/lib/utils';
 import { usePage } from '@inertiajs/react';
 
 const options: Array<{ value: ThemePreference; label: string; description: string }> = [
-    { value: 'light', label: 'Light', description: 'Tampilan terang tetap.' },
-    { value: 'dark', label: 'Dark', description: 'Tampilan gelap tetap.' },
-    { value: 'system', label: 'System', description: 'Ikut OS/browser.' },
+    { value: 'light', label: 'Terang', description: 'Tampilan terang tetap.' },
+    { value: 'dark', label: 'Gelap', description: 'Tampilan gelap tetap.' },
+    { value: 'system', label: 'Ikut Sistem', description: 'Ikut OS/browser.' },
 ];
 
 export default function UpdateThemePreferenceForm({ className = '' }: { className?: string }) {
@@ -17,13 +17,13 @@ export default function UpdateThemePreferenceForm({ className = '' }: { classNam
     return (
         <section className={className}>
             <header>
-                <h2 className="text-base font-semibold text-foreground">Theme Preference</h2>
+                <h2 className="text-base font-semibold text-foreground">Tampilan</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Pilih tampilan aplikasi. Preferensi tersimpan di akun dan berlaku di semua device.
+                    Pilih tampilan aplikasi. Preferensi tersimpan di akun dan berlaku di semua perangkat.
                 </p>
             </header>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme preference">
+            <div className="mt-6 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Pilihan tampilan">
                 {options.map((option) => {
                     const active = preference === option.value;
 

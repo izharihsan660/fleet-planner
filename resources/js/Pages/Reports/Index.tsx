@@ -108,7 +108,7 @@ export default function Index({ summary, woSummary, byItem, byUnit, overdueByAre
 }
 
 function ReportTab({ exportHref, children }: { exportHref: string; children: ReactNode }) {
-    return <div className="space-y-4"><div className="mt-4 flex justify-end"><Button asChild variant="outline"><a href={exportHref}>Export Excel</a></Button></div>{children}</div>;
+    return <div className="space-y-4"><div className="mt-4 flex justify-end"><Button asChild variant="outline"><a href={exportHref}>Ekspor Excel</a></Button></div>{children}</div>;
 }
 
 function AccuracyTab({ accuracy }: { accuracy: AccuracyReport }) {
@@ -119,7 +119,7 @@ function AccuracyTab({ accuracy }: { accuracy: AccuracyReport }) {
             <section className="space-y-3">
                 <div>
                     <h3 className="text-base font-semibold text-foreground">Rapor rumus — tebakan vs KM tercapai</h3>
-                    <p className="text-sm text-muted-foreground">Membandingkan perkiraan tanggal due (dari laju KM saat task dibuat) dengan tanggal odometer benar-benar menyentuh due KM. Tidak terpengaruh keterlambatan part atau approval.</p>
+                    <p className="text-sm text-muted-foreground">Membandingkan perkiraan tanggal jatuh tempo (dari laju KM saat tugas dibuat) dengan tanggal odometer benar-benar mencapai KM jatuh tempo. Tidak terpengaruh keterlambatan suku cadang atau persetujuan.</p>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <SummaryCard label="Item terukur" value={accuracy.formula.evaluated} />
@@ -145,10 +145,10 @@ function AccuracyTab({ accuracy }: { accuracy: AccuracyReport }) {
             <section className="space-y-3">
                 <div>
                     <h3 className="text-base font-semibold text-foreground">Rapor eksekusi — jatuh tempo vs selesai</h3>
-                    <p className="text-sm text-muted-foreground">Mengukur keterlambatan operasional per lokasi: berapa lama item menunggu setelah jatuh tempo, diurai per tahap. Di sinilah keterlambatan part, approval, dan kesibukan mekanik terlihat.</p>
+                    <p className="text-sm text-muted-foreground">Mengukur keterlambatan operasional per lokasi: berapa lama item menunggu setelah jatuh tempo, diurai per tahap. Di sinilah keterlambatan suku cadang, persetujuan, dan kesibukan mekanik terlihat.</p>
                 </div>
                 <UiTable>
-                    <TableHeader><TableRow><TableHead>Lokasi</TableHead><TableHead>Terukur</TableHead><TableHead>Rata-rata Telat dari Jatuh Tempo</TableHead><TableHead>Rata-rata Menunggu Approval</TableHead><TableHead>Rata-rata Eksekusi Setelah Disetujui</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead>Lokasi</TableHead><TableHead>Terukur</TableHead><TableHead>Rata-rata Telat dari Jatuh Tempo</TableHead><TableHead>Rata-rata Menunggu Persetujuan</TableHead><TableHead>Rata-rata Eksekusi Setelah Disetujui</TableHead></TableRow></TableHeader>
                     <TableBody>
                         {accuracy.execution.rows.length === 0 && <TableRow><TableCell colSpan={5} className="py-6 text-muted-foreground">Belum ada item selesai dengan tanggal jatuh tempo pada periode ini.</TableCell></TableRow>}
                         {accuracy.execution.rows.map((row) => (

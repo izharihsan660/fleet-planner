@@ -54,7 +54,7 @@ Matriks lengkap per fitur ada di [TRD §5](TRD.md#5-otorisasi).
 - **Baseline per unit-item**: `last_done_km` + `last_done_date`, bisa diisi atau dikoreksi.
 - **Tidak Berlaku (exclusion)**: item tertentu bisa ditandai tidak relevan untuk unit tertentu, dengan alasan.
 - **Pengaturan Sistem**: threshold yang bisa dikonfigurasi (lihat [Glosarium §3](Glosarium-Aturan-Bisnis.md#3-threshold-sistem)).
-- **Import Data**: import unit dari CSV (preview → commit) dan import planning unit lewat queue job.
+- **Impor Data**: import unit dari CSV (preview → commit) dan import planning unit lewat queue job.
 
 ### F2. Input KM Harian (Mekanik, Superadmin)
 - Input KM per unit per hari. KM harus lebih besar dari KM terakhir.
@@ -73,7 +73,7 @@ Lima kolom: **Akan Datang → Ancang-ancang → Menunggu → Sedang Dikerjakan �
 ### F5. Daftar Kerja (Planner, Spv HO, Superadmin)
 Daftar per item untuk aksi massal pada item **Menunggu/Terlambat**. Item yang sedang dikerjakan ikut tampil untuk pemantauan. Item PM Check, Service A, dan Service B diprioritaskan. Mengajukan Replace mewajibkan **mekanik penanggung jawab** dan **tanggal rencana**.
 
-### F6. Antrian Approval (Spv HO, Superadmin)
+### F6. Antrian Persetujuan (Spv HO, Superadmin)
 Semua pengajuan (Replace, Postpone, Buat Task Sekarang) lintas site dalam satu antrean, dengan filter wilayah, pencarian, dan lama menunggu. Bisa approve/reject per item atau massal. Item yang disetujui masuk **Sedang Dikerjakan** hanya bila mekanik dan tanggal rencana sudah ada.
 
 ### F7. Tugas Saya (Mekanik)
@@ -120,7 +120,7 @@ sequenceDiagram
     App-->>P: Notifikasi task baru
     P->>App: Submit Replace (+ mekanik, tanggal rencana)
     App-->>S: Notifikasi pengajuan
-    S->>App: Approve (Antrian Approval)
+    S->>App: Approve (Antrian Persetujuan)
     App->>App: Item → Sedang Dikerjakan
     M->>App: Selesaikan (KM + tanggal)
     App->>App: Reset baseline & due berikutnya
@@ -145,7 +145,7 @@ Belum ada target yang disepakati, dan angka di bawah sengaja dikosongkan.
 |---|---|---|---|
 | Tingkat overdue | Item `overdue` ÷ item aktif | Laporan Terlambat | TBD |
 | Kelengkapan baseline | Unit-item dengan baseline ÷ total unit-item aktif | Laporan Baseline Kosong | TBD |
-| Lead time approval | `approved_at − submitted_at` | Antrian Approval / Rapor eksekusi | TBD |
+| Lead time approval | `approved_at − submitted_at` | Antrian Persetujuan / Rapor eksekusi | TBD |
 | Akurasi proyeksi | % tebakan due dalam ±7 hari | Laporan Akurasi | TBD |
 | Kepatuhan input KM | Unit dengan input KM dalam periode ÷ unit aktif | Ringkasan / notifikasi ringkasan KM | TBD |
 

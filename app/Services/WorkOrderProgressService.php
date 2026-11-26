@@ -22,16 +22,16 @@ class WorkOrderProgressService
      * @var array<string, string>
      */
     private const ACTIVE_ITEM_LABELS = [
-        'overdue' => 'overdue',
-        'rejected' => 'rejected',
-        'baseline_incomplete' => 'baseline belum diisi',
-        'in_progress' => 'in progress',
-        'on_hold' => 'on hold',
-        'replace' => 'replace menunggu approval',
-        'postpone' => 'postpone menunggu approval',
-        'pending_create' => 'pembuatan task menunggu approval',
-        'breakdown' => 'breakdown',
-        'blocked' => 'blocked',
+        'overdue' => 'terlambat',
+        'rejected' => 'ditolak',
+        'baseline_incomplete' => 'data awal belum diisi',
+        'in_progress' => 'sedang dikerjakan',
+        'on_hold' => 'menunggu',
+        'replace' => 'penggantian menunggu persetujuan',
+        'postpone' => 'penundaan menunggu persetujuan',
+        'pending_create' => 'pembuatan tugas menunggu persetujuan',
+        'breakdown' => 'rusak',
+        'blocked' => 'terhambat',
     ];
 
     /**

@@ -21,7 +21,7 @@ export function formatKm(value: number | null): string | null {
 export function dueSummary(dueDate: string | null, dueKm: number | null): string {
     const parts = [dueDate, formatKm(dueKm)].filter(Boolean);
 
-    return parts.length > 0 ? `Due ${parts.join(' · ')}` : 'Due belum dihitung';
+    return parts.length > 0 ? `Jatuh tempo ${parts.join(' · ')}` : 'Jatuh tempo belum dihitung';
 }
 
 export function ItemIcon({ itemName, className }: { itemName: string; className?: string }) {

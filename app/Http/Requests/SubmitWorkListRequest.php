@@ -54,7 +54,7 @@ class SubmitWorkListRequest extends FormRequest
                         ->exists();
 
                     if (! $mechanicMatchesSite) {
-                        $validator->errors()->add("groups.{$index}.assigned_mechanic_id", 'Mekanik harus sesuai dengan site yang dipilih.');
+                        $validator->errors()->add("groups.{$index}.assigned_mechanic_id", 'Mekanik harus sesuai dengan lokasi yang dipilih.');
                     }
                 }
             },

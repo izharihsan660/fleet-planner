@@ -12,6 +12,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps, UnitHistory, UnitHistoryItem, UnitPlanningReference, UnitPlateHistory, UnitSiteTransfer } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
+import { transferStatusLabel, unitStatusLabel, workOrderItemStatusLabel } from '@/lib/statusLabels';
 
 type UnitHistoryPageProps = PageProps<{
     history: UnitHistory;
@@ -30,7 +31,7 @@ export default function History({ history }: UnitHistoryPageProps) {
                                 <h3 className="text-base font-semibold text-foreground">{history.unit.current_plate}</h3>
                                 {history.unit.needs_document_verification && <div className="mt-2"><StatusBadge tone="warning">Perlu Verifikasi Dokumen</StatusBadge></div>}
                                 <p className="mt-1 text-sm text-muted-foreground">{history.unit.brand} {history.unit.type} · {history.unit.year} · {history.unit.site}</p>
-                                <p className="mt-1 text-sm text-muted-foreground">Customer: {history.unit.customer} · ODO: {history.unit.current_odo.toLocaleString('id-ID')} KM · Status: {history.unit.status}</p>
+                                <p className="mt-1 text-sm text-muted-foreground">Customer: {history.unit.customer} · KM: {history.unit.current_odo.toLocaleString('id-ID')} KM · Status: {unitStatusLabel(history.unit.status)}</p>
                             </div>
                             <Link href={route('reports.index')} className="text-sm font-medium text-primary hover:underline">Kembali ke laporan</Link>
                         </div>
@@ -41,7 +42,7 @@ export default function History({ history }: UnitHistoryPageProps) {
 
                     <PlanningItemsSection history={history} />
 
-                    <Section title="Riwayat Penggantian" empty="Belum ada penggantian complete." meta={history.replacements.meta}>
+                    <Section title="Riwayat Penggantian" empty="Belum ada penggantian yang selesai." meta={history.replacements.meta}>
                         {history.replacements.data.map((item) => <HistoryCard key={item.id} item={item} />)}
                     </Section>
 
@@ -49,15 +50,15 @@ export default function History({ history }: UnitHistoryPageProps) {
                         {history.plate_histories.data.map((plate) => <PlateCard key={plate.id} plate={plate} />)}
                     </Section>
 
-                    <Section title="Riwayat Pindah Site" empty="Belum ada pengajuan pindah site." meta={history.site_transfers.meta}>
+                    <Section title="Riwayat Pindah Lokasi" empty="Belum ada pengajuan pindah lokasi." meta={history.site_transfers.meta}>
                         {history.site_transfers.data.map((transfer) => <TransferCard key={transfer.id} transfer={transfer} />)}
                     </Section>
 
-                    <Section title="Riwayat Blocked/Breakdown" empty="Belum ada blocked atau breakdown." meta={history.blocked_breakdowns.meta}>
+                    <Section title="Riwayat Terhambat/Rusak" empty="Belum ada riwayat terhambat atau rusak." meta={history.blocked_breakdowns.meta}>
                         {history.blocked_breakdowns.data.map((item) => <HistoryCard key={item.id} item={item} />)}
                     </Section>
 
-                    <Section title="Riwayat Postpone" empty="Belum ada postpone." meta={history.postpones.meta}>
+                    <Section title="Riwayat Penundaan" empty="Belum ada penundaan." meta={history.postpones.meta}>
                         {history.postpones.data.map((item) => <HistoryCard key={item.id} item={item} showReason />)}
                     </Section>
                 </div>
@@ -71,8 +72,8 @@ function PlanningItemsSection({ history }: { history: UnitHistory }) {
         <Card>
             <CardContent>
                 <div>
-                    <h3 className="text-base font-semibold text-foreground">Planning Item Unit</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">Item Tidak Berlaku tetap ditampilkan sebagai referensi, tetapi tidak masuk perhitungan atau task maintenance.</p>
+                    <h3 className="text-base font-semibold text-foreground">Item Perawatan Unit</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Item Tidak Berlaku tetap ditampilkan sebagai referensi, tetapi tidak masuk perhitungan atau tugas perawatan.</p>
                 </div>
 
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -113,16 +114,16 @@ function PlanningItemCard({ unitId, item, canManageExclusion, canSetBaseline }: 
                             {item.is_excluded
                                 ? <StatusBadge tone="danger">Tidak Berlaku{item.excluded_reason ? `: ${item.excluded_reason}` : ''}</StatusBadge>
                                 : baselineMissing
-                                    ? <StatusBadge tone="neutral">Baseline Belum Diisi</StatusBadge>
+                                    ? <StatusBadge tone="neutral">Data Awal Belum Diisi</StatusBadge>
                                     : <StatusBadge tone="safe">Aktif</StatusBadge>}
                             {item.is_estimated && <StatusBadge tone="warning" className="text-[11px]">Estimasi</StatusBadge>}
-                            {item.due_manually_set && <StatusBadge tone="info" className="text-[11px]">Due Manual</StatusBadge>}
+                            {item.due_manually_set && <StatusBadge tone="info" className="text-[11px]">Jatuh Tempo Manual</StatusBadge>}
                         </div>
                     </div>
                     <div className="text-sm text-muted-foreground sm:text-right">
                         {baselineMissing
-                            ? <><div>Terakhir: belum diketahui</div><div className="mt-1">Due: belum dihitung</div></>
-                            : <><div>Terakhir: {item.last_done_km.toLocaleString('id-ID')} KM · {item.last_done_date}</div><div className="mt-1">Due: {item.next_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.next_due_date ?? '-'}</div></>}
+                            ? <><div>Terakhir: belum diketahui</div><div className="mt-1">Jatuh tempo: belum dihitung</div></>
+                            : <><div>Terakhir: {item.last_done_km.toLocaleString('id-ID')} KM · {item.last_done_date}</div><div className="mt-1">Jatuh tempo: {item.next_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.next_due_date ?? '-'}</div></>}
                     </div>
                 </div>
 
@@ -167,11 +168,11 @@ function TransferRequestForm({ history }: { history: UnitHistory }) {
         form.post(route('units.site-transfers.store', history.unit.id), { preserveScroll: true, onSuccess: () => form.reset() });
     };
 
-    return <Card><CardContent><h3 className="text-base font-semibold text-foreground">Pindah Site</h3><p className="mt-1 text-sm text-muted-foreground">Ajukan pindah site unit. Site unit tidak berubah sampai Spv HO approve.</p><form onSubmit={submit} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_auto]"><div><Select value={form.data.to_site_id} onValueChange={(value) => form.setData('to_site_id', value)}><SelectTrigger><SelectValue placeholder="Pilih site baru" /></SelectTrigger><SelectContent>{history.transfer_sites.map((site) => <SelectItem key={site.id} value={String(site.id)}>{site.name}</SelectItem>)}</SelectContent></Select><InputError className="mt-2" message={form.errors.to_site_id} /></div><div><Textarea className="min-h-11 text-sm" placeholder="Alasan (opsional)" value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /><InputError className="mt-2" message={form.errors.reason} /></div><PrimaryButton disabled={form.processing}>Ajukan</PrimaryButton></form></CardContent></Card>;
+    return <Card><CardContent><h3 className="text-base font-semibold text-foreground">Pindah Lokasi</h3><p className="mt-1 text-sm text-muted-foreground">Ajukan pindah lokasi unit. Lokasi unit tidak berubah sampai Spv HO menyetujui.</p><form onSubmit={submit} className="mt-4 grid gap-4 md:grid-cols-[1fr_2fr_auto]"><div><Select value={form.data.to_site_id} onValueChange={(value) => form.setData('to_site_id', value)}><SelectTrigger><SelectValue placeholder="Pilih lokasi baru" /></SelectTrigger><SelectContent>{history.transfer_sites.map((site) => <SelectItem key={site.id} value={String(site.id)}>{site.name}</SelectItem>)}</SelectContent></Select><InputError className="mt-2" message={form.errors.to_site_id} /></div><div><Textarea className="min-h-11 text-sm" placeholder="Alasan (opsional)" value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} /><InputError className="mt-2" message={form.errors.reason} /></div><PrimaryButton disabled={form.processing}>Ajukan</PrimaryButton></form></CardContent></Card>;
 }
 
 function PendingTransferApprovals({ transfers }: { transfers: UnitSiteTransfer[] }) {
-    return <Card className="border-amber-200 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/15"><CardContent><h3 className="text-base font-semibold text-amber-900 dark:text-amber-100">Approval Pindah Site Pending</h3><div className="mt-4 space-y-3">{transfers.map((transfer) => <TransferApprovalCard key={transfer.id} transfer={transfer} />)}</div></CardContent></Card>;
+    return <Card className="border-amber-200 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/15"><CardContent><h3 className="text-base font-semibold text-amber-900 dark:text-amber-100">Persetujuan Pindah Lokasi</h3><div className="mt-4 space-y-3">{transfers.map((transfer) => <TransferApprovalCard key={transfer.id} transfer={transfer} />)}</div></CardContent></Card>;
 }
 
 function TransferApprovalCard({ transfer }: { transfer: UnitSiteTransfer }) {
@@ -180,7 +181,7 @@ function TransferApprovalCard({ transfer }: { transfer: UnitSiteTransfer }) {
         form.post(route(action === 'approve' ? 'unit-site-transfers.approve' : 'unit-site-transfers.reject', transfer.id), { preserveScroll: true });
     };
 
-    return <Card><CardContent className="p-4"><div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between"><div><div className="font-medium text-foreground">{transfer.unit_plate ?? 'Unit'}: {transfer.from_site} → {transfer.to_site}</div><p className="mt-1 text-sm text-muted-foreground">Diajukan oleh {transfer.requested_by ?? '-'} pada {transfer.requested_at ?? '-'}</p>{transfer.reason && <p className="mt-2 text-sm text-muted-foreground">Alasan: {transfer.reason}</p>}</div><div className="flex flex-wrap gap-2"><PrimaryButton type="button" disabled={form.processing} onClick={() => decide('approve')}>Approve</PrimaryButton><SecondaryButton type="button" disabled={form.processing} onClick={() => decide('reject')}>Reject</SecondaryButton></div></div><Textarea className="mt-3 text-sm" placeholder="Catatan approve/reject (opsional)" value={form.data.decision_reason} onChange={(event) => form.setData('decision_reason', event.target.value)} /><InputError className="mt-2" message={form.errors.decision_reason} /></CardContent></Card>;
+    return <Card><CardContent className="p-4"><div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between"><div><div className="font-medium text-foreground">{transfer.unit_plate ?? 'Unit'}: {transfer.from_site} → {transfer.to_site}</div><p className="mt-1 text-sm text-muted-foreground">Diajukan oleh {transfer.requested_by ?? '-'} pada {transfer.requested_at ?? '-'}</p>{transfer.reason && <p className="mt-2 text-sm text-muted-foreground">Alasan: {transfer.reason}</p>}</div><div className="flex flex-wrap gap-2"><PrimaryButton type="button" disabled={form.processing} onClick={() => decide('approve')}>Setujui</PrimaryButton><SecondaryButton type="button" disabled={form.processing} onClick={() => decide('reject')}>Tolak</SecondaryButton></div></div><Textarea className="mt-3 text-sm" placeholder="Catatan approve/reject (opsional)" value={form.data.decision_reason} onChange={(event) => form.setData('decision_reason', event.target.value)} /><InputError className="mt-2" message={form.errors.decision_reason} /></CardContent></Card>;
 }
 
 function Section({ title, empty, children, meta }: { title: string; empty: string; children: ReactNode; meta: UnitHistory['replacements']['meta'] }) {
@@ -190,7 +191,7 @@ function Section({ title, empty, children, meta }: { title: string; empty: strin
 }
 
 function HistoryCard({ item, showReason = false }: { item: UnitHistoryItem; showReason?: boolean }) {
-    return <Card className="bg-muted/20"><CardContent className="p-4"><div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between"><div className="font-medium text-foreground">{item.planning_item ?? 'Item maintenance'}</div><div className="text-sm text-muted-foreground">WO #{item.work_order_id} · {item.completed_date ?? item.created_at ?? '-'}</div></div>{item.is_backdated && <div className={`mt-2 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${item.is_backdate_override ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-200' : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200'}`}>Dicatat mundur ({item.backdated_days ?? 0} hari){item.is_backdate_override && ' · Koreksi Superadmin'}</div>}<div className="mt-2 grid grid-cols-1 gap-2 text-sm text-muted-foreground md:grid-cols-3"><span>Status: {item.status}</span><span>ODO: {item.completed_odo?.toLocaleString('id-ID') ?? '-'}</span><span>Petugas: {item.submitted_by ?? '-'}</span></div>{(item.previous_due_km || item.previous_due_date || item.new_due_km || item.new_due_date) && <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 md:grid-cols-2"><span>Due lama: {item.previous_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.previous_due_date ?? '-'}</span><span>Due baru: {item.new_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.new_due_date ?? '-'}</span></div>}{(showReason || item.reason) && <p className="mt-3 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Alasan: {item.reason ?? '-'}</p>}{item.notes && <p className="mt-2 text-sm text-muted-foreground">Catatan: {item.notes}</p>}</CardContent></Card>;
+    return <Card className="bg-muted/20"><CardContent className="p-4"><div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between"><div className="font-medium text-foreground">{item.planning_item ?? 'Item perawatan'}</div><div className="text-sm text-muted-foreground">PK #{item.work_order_id} · {item.completed_date ?? item.created_at ?? '-'}</div></div>{item.is_backdated && <div className={`mt-2 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${item.is_backdate_override ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-200' : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200'}`}>Dicatat mundur ({item.backdated_days ?? 0} hari){item.is_backdate_override && ' · Koreksi Superadmin'}</div>}<div className="mt-2 grid grid-cols-1 gap-2 text-sm text-muted-foreground md:grid-cols-3"><span>Status: {workOrderItemStatusLabel(item.status)}</span><span>KM: {item.completed_odo?.toLocaleString('id-ID') ?? '-'}</span><span>Petugas: {item.submitted_by ?? '-'}</span></div>{(item.previous_due_km || item.previous_due_date || item.new_due_km || item.new_due_date) && <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 md:grid-cols-2"><span>Jatuh tempo lama: {item.previous_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.previous_due_date ?? '-'}</span><span>Jatuh tempo baru: {item.new_due_km?.toLocaleString('id-ID') ?? '-'} KM · {item.new_due_date ?? '-'}</span></div>}{(showReason || item.reason) && <p className="mt-3 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Alasan: {item.reason ?? '-'}</p>}{item.notes && <p className="mt-2 text-sm text-muted-foreground">Catatan: {item.notes}</p>}</CardContent></Card>;
 }
 
 function PlateCard({ plate }: { plate: UnitPlateHistory }) {
@@ -198,5 +199,5 @@ function PlateCard({ plate }: { plate: UnitPlateHistory }) {
 }
 
 function TransferCard({ transfer }: { transfer: UnitSiteTransfer }) {
-    return <Card className="bg-muted/20 text-sm text-foreground"><CardContent className="p-4"><div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between"><div className="font-medium text-foreground">{transfer.from_site} → {transfer.to_site}</div><div className="text-muted-foreground">{transfer.status} · {transfer.requested_at ?? '-'}</div></div><div className="mt-2 grid gap-2 text-muted-foreground md:grid-cols-3"><span>Pengaju: {transfer.requested_by ?? '-'}</span><span>Approver: {transfer.approved_by ?? '-'}</span><span>Diproses: {transfer.approved_at ?? '-'}</span></div>{transfer.reason && <p className="mt-3 rounded-lg bg-muted/40 p-3 text-muted-foreground">Alasan: {transfer.reason}</p>}{transfer.decision_reason && <p className="mt-2 rounded-lg bg-muted/40 p-3 text-muted-foreground">Catatan keputusan: {transfer.decision_reason}</p>}</CardContent></Card>;
+    return <Card className="bg-muted/20 text-sm text-foreground"><CardContent className="p-4"><div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between"><div className="font-medium text-foreground">{transfer.from_site} → {transfer.to_site}</div><div className="text-muted-foreground">{transferStatusLabel(transfer.status)} · {transfer.requested_at ?? '-'}</div></div><div className="mt-2 grid gap-2 text-muted-foreground md:grid-cols-3"><span>Pengaju: {transfer.requested_by ?? '-'}</span><span>Penyetuju: {transfer.approved_by ?? '-'}</span><span>Diproses: {transfer.approved_at ?? '-'}</span></div>{transfer.reason && <p className="mt-3 rounded-lg bg-muted/40 p-3 text-muted-foreground">Alasan: {transfer.reason}</p>}{transfer.decision_reason && <p className="mt-2 rounded-lg bg-muted/40 p-3 text-muted-foreground">Catatan keputusan: {transfer.decision_reason}</p>}</CardContent></Card>;
 }

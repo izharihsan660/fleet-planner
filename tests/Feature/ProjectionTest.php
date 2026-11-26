@@ -602,7 +602,7 @@ class ProjectionTest extends TestCase
 
         $this->assertStringContainsString("import { Badge } from '@/Components/ui/badge'", $projectionSource);
         $this->assertStringContainsString('variant="outline"', $projectionSource);
-        $this->assertStringContainsString('Baseline KM Kosong', $projectionSource);
+        $this->assertStringContainsString('KM Data Awal Kosong', $projectionSource);
         $this->assertStringContainsString('item.baseline_km_missing', $projectionSource);
         $this->assertStringContainsString("item.baseline_km_missing ? '—' : formatKm(item.estimated_due_km)", $projectionSource);
         $this->assertStringContainsString('date < today', $projectionSource);

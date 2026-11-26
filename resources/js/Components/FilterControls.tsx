@@ -38,7 +38,7 @@ export function ActiveFilterChips({ filters, onReset }: { filters: ActiveFilter[
             ))}
             {filters.length > 1 && (
                 <Button type="button" variant="link" size="sm" className="h-auto px-1 text-xs" onClick={onReset}>
-                    Reset semua
+                    Hapus semua
                 </Button>
             )}
         </div>

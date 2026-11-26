@@ -77,8 +77,8 @@ class HighUsageService
         DB::transaction(function () use ($flag, $actor, $action, $data): void {
             $flag->loadMissing('unit', 'unitPlanning');
 
-            abort_if($flag->unitPlanning?->is_excluded, 422, 'Planning item ini sudah ditandai Tidak Berlaku.');
-            abort_if($flag->unitPlanning?->isBaselineMissing() ?? true, 422, 'Baseline item belum diisi. Isi baseline sebelum memproses High Usage.');
+            abort_if($flag->unitPlanning?->is_excluded, 422, 'Item perawatan ini sudah ditandai Tidak Berlaku.');
+            abort_if($flag->unitPlanning?->isBaselineMissing() ?? true, 422, 'Data awal item belum diisi. Isi data awal sebelum memproses Pemakaian Tinggi.');
 
             if ($action === 'triggered') {
                 $item = $this->createWorkOrderItem($flag, $actor, true);
@@ -196,7 +196,7 @@ class HighUsageService
                 'planning_item_id' => $flag->planning_item_id,
                 'status' => empty($data) ? 'on_hold' : 'postpone',
                 'action' => empty($data) ? null : 'postpone',
-                'reason' => empty($data) ? null : 'High Usage Window 2: jadwal baru diajukan.',
+                'reason' => empty($data) ? null : 'Pemakaian Tinggi Periode 2: jadwal baru diajukan.',
                 'previous_due_km' => $flag->unitPlanning?->next_due_km,
                 'previous_due_date' => $flag->unitPlanning?->next_due_date?->toDateString(),
                 'submitted_by' => $actor->id,

@@ -81,7 +81,7 @@ class HighUsageTest extends TestCase
         $this->actingAs($admin)->post(route('high-usage.action', $flag), [
             'action' => 'triggered',
         ])->assertRedirect()
-            ->assertSessionHas('success', 'Tindak lanjut High Usage berhasil disimpan.')
+            ->assertSessionHas('success', 'Tindak lanjut Pemakaian Tinggi berhasil disimpan.')
             ->assertSessionMissing('warning');
 
         $this->assertDatabaseHas('work_order_items', [
@@ -219,7 +219,7 @@ class HighUsageTest extends TestCase
             'new_due_km' => 2400,
             'new_due_date' => $newDueDate,
         ])->assertRedirect()
-            ->assertSessionHas('success', 'Jadwal baru High Usage berhasil diajukan.')
+            ->assertSessionHas('success', 'Jadwal baru Pemakaian Tinggi berhasil diajukan.')
             ->assertSessionMissing('warning');
 
         $item = WorkOrderItem::query()->where('unit_planning_id', $unitPlanning->id)->firstOrFail();

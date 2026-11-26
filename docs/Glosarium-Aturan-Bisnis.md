@@ -30,7 +30,7 @@ Dokumen ini adalah **sumber rujukan rumus dan status**. Kalau isinya berbeda den
 | Menunggu | kolom `open` | Task perlu aksi (On Hold, Terlambat, menunggu approval, dll.) |
 | Sedang Dikerjakan | `in_progress` | Disetujui, sudah punya mekanik dan tanggal rencana |
 | Daftar Kerja | `work-list` | Daftar per item untuk aksi massal Planner |
-| Antrian Approval | `approval-queue` | Antrean pengajuan untuk Spv HO |
+| Antrian Persetujuan | `approval-queue` | Antrean pengajuan untuk Spv HO |
 | Tugas Saya | `mechanic.tasks` | Daftar kerja mekanik |
 | Replace | `action = replace` | Pengajuan penggantian |
 | Postpone / Tunda | `action = postpone` | Pengajuan penundaan dengan due baru |

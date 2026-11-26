@@ -44,7 +44,7 @@ export default function BackdateCompletion({ workOrder, item, backdateThresholds
             <div className="py-10">
                 <div className="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
                     <Link href={route('work-orders.show', workOrder.id)}>
-                        <SecondaryButton>Kembali ke WO</SecondaryButton>
+                        <SecondaryButton>Kembali ke PK</SecondaryButton>
                     </Link>
 
                     <Card>

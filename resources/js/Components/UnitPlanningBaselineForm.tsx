@@ -19,7 +19,7 @@ type UnitPlanningBaselineFormData = {
     next_due_date: string;
 };
 
-const dateRequirementMessage = 'Isi Kapan Terakhir Diganti atau Due Date.';
+const dateRequirementMessage = 'Isi Kapan Terakhir Diganti atau Tanggal Jatuh Tempo.';
 
 export default function UnitPlanningBaselineForm({ unitId, unitPlanningId, onCancel, onSuccess }: UnitPlanningBaselineFormProps) {
     const form = useForm<UnitPlanningBaselineFormData>({
@@ -30,9 +30,9 @@ export default function UnitPlanningBaselineForm({ unitId, unitPlanningId, onCan
     const hasLastDoneDate = form.data.last_done_date !== '';
     const hasNextDueDate = form.data.next_due_date !== '';
     const hint = hasLastDoneDate && hasNextDueDate
-        ? 'Due Date manual akan dipakai (tidak dihitung dari interval)'
+        ? 'Tanggal jatuh tempo manual akan dipakai (tidak dihitung dari interval)'
         : hasLastDoneDate
-            ? 'Due dihitung otomatis dari interval'
+            ? 'Jatuh tempo dihitung otomatis dari interval'
             : hasNextDueDate
                 ? 'Tanggal terakhir diganti akan diestimasi sistem'
                 : null;
@@ -98,7 +98,7 @@ export default function UnitPlanningBaselineForm({ unitId, unitPlanningId, onCan
                 <InputError message={form.errors.last_done_km} />
             </div>
             <div className="space-y-2">
-                <Label htmlFor={`next-due-date-${unitPlanningId}`}>Due Date</Label>
+                <Label htmlFor={`next-due-date-${unitPlanningId}`}>Tanggal Jatuh Tempo</Label>
                 <Input
                     id={`next-due-date-${unitPlanningId}`}
                     type="date"
@@ -110,7 +110,7 @@ export default function UnitPlanningBaselineForm({ unitId, unitPlanningId, onCan
             </div>
             {hint && <p className="text-xs text-muted-foreground lg:col-span-3" aria-live="polite">{hint}</p>}
             <div className="flex flex-wrap gap-2 lg:col-span-3">
-                <PrimaryButton disabled={form.processing}>Simpan Baseline</PrimaryButton>
+                <PrimaryButton disabled={form.processing}>Simpan Data Awal</PrimaryButton>
                 {onCancel && <SecondaryButton type="button" onClick={onCancel}>Batal</SecondaryButton>}
             </div>
         </form>

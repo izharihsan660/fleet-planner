@@ -22,7 +22,7 @@ export default function ManualProjectionTab({ entries }: { entries: PaginatedCol
             <div className="overflow-x-auto">
                 <Table>
                     <TableHeader><TableRow>
-                        <TableHead>Unit</TableHead><TableHead>Item</TableHead><TableHead>Tanggal Ganti / Jadwal Kerja</TableHead><TableHead>Mekanik</TableHead><TableHead>Status Task</TableHead><TableHead>Alasan</TableHead><TableHead>Catatan</TableHead><TableHead>Dibuat Oleh</TableHead><TableHead>Tanggal Dibuat</TableHead><TableHead>Aksi</TableHead>
+                        <TableHead>Unit</TableHead><TableHead>Item</TableHead><TableHead>Tanggal Ganti / Jadwal Kerja</TableHead><TableHead>Mekanik</TableHead><TableHead>Status Tugas</TableHead><TableHead>Alasan</TableHead><TableHead>Catatan</TableHead><TableHead>Dibuat Oleh</TableHead><TableHead>Tanggal Dibuat</TableHead><TableHead>Aksi</TableHead>
                     </TableRow></TableHeader>
                     <TableBody>
                         {entries.data.map((entry) => <TableRow key={entry.id}>
@@ -45,7 +45,7 @@ export default function ManualProjectionTab({ entries }: { entries: PaginatedCol
                 </Table>
             </div>
             <PaginationLinks meta={entries.meta} />
-            <ConfirmDialog show={cancelling !== null} title="Batalkan Kebutuhan Manual?" message={form.errors.manual_projection ?? `Kebutuhan ${cancelling?.planning_item_name ?? ''} untuk ${cancelling?.plate_number ?? ''} akan dibatalkan. Task baru yang belum disetujui ikut dibatalkan; task lama yang hanya ditautkan tidak diubah. Due sistem tetap berlaku.`} confirmLabel="Ya, Batalkan" processing={form.processing} onCancel={() => !form.processing && setCancelling(null)} onConfirm={cancel} />
+            <ConfirmDialog show={cancelling !== null} title="Batalkan Kebutuhan Manual?" message={form.errors.manual_projection ?? `Kebutuhan ${cancelling?.planning_item_name ?? ''} untuk ${cancelling?.plate_number ?? ''} akan dibatalkan. Tugas baru yang belum disetujui ikut dibatalkan; tugas lama yang hanya ditautkan tidak diubah. Jatuh tempo sistem tetap berlaku.`} confirmLabel="Ya, Batalkan" processing={form.processing} onCancel={() => !form.processing && setCancelling(null)} onConfirm={cancel} />
         </div>
     );
 }

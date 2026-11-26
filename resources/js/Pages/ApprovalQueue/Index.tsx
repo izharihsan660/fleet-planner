@@ -64,8 +64,8 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
 const actionBadges: Record<ApprovalQueueAction, Pick<BoardItemBadge, 'tone' | 'label'>> = {
     replace: { tone: 'info', label: 'Penggantian' },
     postpone: { tone: 'warning', label: 'Penundaan' },
-    blocked: { tone: 'blocked', label: 'Menunggu Part' },
-    create_task: { tone: 'neutral', label: 'Buat Task' },
+    blocked: { tone: 'blocked', label: 'Menunggu Suku Cadang' },
+    create_task: { tone: 'neutral', label: 'Buat Tugas' },
 };
 
 const formatDate = (date: string | null): string => {
@@ -95,7 +95,7 @@ function WaitingBadge({ item }: { item: ApprovalQueueItem }) {
 
 function DueDateValue({ item }: { item: ApprovalQueueItem }) {
     if (item.baseline_missing) {
-        return <StatusBadge tone="neutral">Baseline Belum Diisi</StatusBadge>;
+        return <StatusBadge tone="neutral">Data Awal Belum Diisi</StatusBadge>;
     }
 
     if (item.action !== 'postpone') {
@@ -214,14 +214,14 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
     };
 
     return (
-        <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Antrian Approval</h2>}>
-            <Head title="Antrian Approval" />
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Antrian Persetujuan</h2>}>
+            <Head title="Antrian Persetujuan" />
 
             <div className="py-8">
                 <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                     <section className="rounded-xl border bg-card p-5 shadow-xs">
                         <div className="space-y-1">
-                            <h3 className="font-semibold text-foreground">Antrian Approval Spv HO</h3>
+                            <h3 className="font-semibold text-foreground">Antrian Persetujuan Spv HO</h3>
                             <p className="text-sm text-muted-foreground">Periksa pengajuan dari semua wilayah, lalu setujui atau tolak beberapa item sekaligus.</p>
                         </div>
 
@@ -298,6 +298,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                                                 <QueueActionBadge item={item} />
                                                             </div>
                                                             <p className="whitespace-normal text-xs text-muted-foreground">{item.reason || 'Tidak ada alasan tambahan.'}</p>
+                                                            <p className="text-xs text-muted-foreground">KM saat ini: {item.current_odo.toLocaleString('id-ID')}{item.baseline_incomplete && ' (data awal belum lengkap)'}</p>
                                                         </div>
                                                     </div>
                                                 </TableCell>
@@ -313,7 +314,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                     })}
                                     {items.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={6} className="px-4 py-12 text-center text-sm text-muted-foreground">Belum ada item yang menunggu approval.</TableCell>
+                                            <TableCell colSpan={6} className="px-4 py-12 text-center text-sm text-muted-foreground">Belum ada item yang menunggu persetujuan.</TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
@@ -338,6 +339,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                             <WaitingBadge item={item} />
                                         </div>
                                         <p className="text-xs text-muted-foreground">{item.reason || 'Tidak ada alasan tambahan.'}</p>
+                                        <p className="text-xs text-muted-foreground">KM saat ini: {item.current_odo.toLocaleString('id-ID')}{item.baseline_incomplete && ' (data awal belum lengkap)'}</p>
                                         <div className="grid grid-cols-2 gap-3 text-sm">
                                             <div>
                                                 <p className="text-xs text-muted-foreground">Jatuh tempo</p>
@@ -351,7 +353,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                     </li>
                                 );
                             })}
-                            {items.length === 0 && <li className="px-4 py-12 text-center text-sm text-muted-foreground">Belum ada item yang menunggu approval.</li>}
+                            {items.length === 0 && <li className="px-4 py-12 text-center text-sm text-muted-foreground">Belum ada item yang menunggu persetujuan.</li>}
                         </ul>
                     </section>
 
@@ -359,7 +361,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                         <SelectionBar
                             summary={selectedSummary}
                             hint="Buka daftar verifikasi sebelum memutuskan."
-                            continueLabel="Periksa & putuskan"
+                            continueLabel="Periksa & putuskan →"
                             onContinue={() => setIsActionPanelOpen(true)}
                             onClear={() => setSelectedIds([])}
                         />
@@ -367,7 +369,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
 
                     {selectedItems.length > 0 && isActionPanelOpen && (
                         <>
-                            <button type="button" aria-label="Tutup panel approval" className="fixed inset-0 z-30 bg-black/40" onClick={() => setIsActionPanelOpen(false)} />
+                            <button type="button" aria-label="Tutup panel persetujuan" className="fixed inset-0 z-30 bg-black/40" onClick={() => setIsActionPanelOpen(false)} />
                             <div className="fixed inset-x-0 bottom-0 z-40 max-h-[90vh] overflow-hidden rounded-t-2xl border bg-background shadow-2xl">
                                 <div className="mx-auto max-w-4xl">
                                     <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
@@ -375,10 +377,11 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                             <h3 className="text-lg font-semibold text-foreground">Kirim keputusan</h3>
                                             <p className="text-sm text-muted-foreground">{selectedSummary}</p>
                                         </div>
-                                        <Button type="button" variant="ghost" size="icon" aria-label="Tutup panel approval" onClick={() => setIsActionPanelOpen(false)}><X /></Button>
+                                        <Button type="button" variant="ghost" size="icon" aria-label="Tutup panel persetujuan" onClick={() => setIsActionPanelOpen(false)}><X /></Button>
                                     </div>
 
                                     <div className="max-h-[70vh] overflow-y-auto p-5">
+                                        <p className="mb-2 text-sm font-medium text-foreground">Item yang dipilih:</p>
                                         <ul className="space-y-3">
                                             {visibleVerificationItems.map((item) => (
                                                 <li key={item.id} className="space-y-3 rounded-xl border bg-card p-4">
@@ -386,7 +389,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                                     <p className="text-sm font-medium text-foreground">{item.item_name}</p>
                                                     <dl className="grid grid-cols-2 gap-3 border-t pt-3 text-sm">
                                                         <div>
-                                                            <dt className="text-xs text-muted-foreground">Tanggal submit</dt>
+                                                            <dt className="text-xs text-muted-foreground">Tanggal pengajuan</dt>
                                                             <dd className="mt-0.5 text-foreground">{formatDate(item.submitted_date)}</dd>
                                                         </div>
                                                         <div>

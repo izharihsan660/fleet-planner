@@ -125,7 +125,7 @@ class ApprovalQueueController extends Controller
                 }
 
                 if (! ($item->unitPlanning?->isDueEligible() ?? false)) {
-                    abort(422, 'Baseline item belum diisi. Item tidak dapat diproses melalui antrean approval.');
+                    abort(422, 'Data awal item belum diisi. Item tidak dapat diproses melalui antrean persetujuan.');
                 }
 
                 if ($payload['decision'] === 'approve') {

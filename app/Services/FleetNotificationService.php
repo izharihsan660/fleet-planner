@@ -24,8 +24,8 @@ class FleetNotificationService
     {
         $item->loadMissing(['workOrder.unit', 'planningItem']);
 
-        $this->notifyRoles([UserRole::PlannerArea], 'task_auto_generated', 'Task maintenance baru', sprintf(
-            '%s - %s masuk On Hold dan perlu ditindaklanjuti.',
+        $this->notifyRoles([UserRole::PlannerArea], 'task_auto_generated', 'Tugas perawatan baru', sprintf(
+            '%s - %s masuk status Menunggu dan perlu ditindaklanjuti.',
             $item->workOrder->unit?->current_plate ?? 'Unit',
             $item->planningItem?->name ?? 'Item'
         ), ['url' => route('work-orders.show', $item->workOrder), 'work_order_id' => $item->work_order_id, 'work_order_item_id' => $item->id], $item->workOrder->site_id);
@@ -65,7 +65,7 @@ class FleetNotificationService
     {
         $item->loadMissing(['workOrder.unit', 'planningItem']);
 
-        $this->notifyRoles([UserRole::SpvHo], 'task_submitted', 'Task menunggu approval', sprintf(
+        $this->notifyRoles([UserRole::SpvHo], 'task_submitted', 'Tugas menunggu persetujuan', sprintf(
             '%s - %s diajukan untuk %s.',
             $item->workOrder->unit?->current_plate ?? 'Unit',
             $item->planningItem?->name ?? 'Item',
@@ -77,7 +77,7 @@ class FleetNotificationService
     {
         $item->loadMissing(['workOrder.unit', 'planningItem']);
 
-        $this->notifyRoles([UserRole::SpvHo], 'task_creation_requested', 'Task menunggu approval', sprintf(
+        $this->notifyRoles([UserRole::SpvHo], 'task_creation_requested', 'Tugas menunggu persetujuan', sprintf(
             '%s - %s diajukan untuk dibuat sekarang.',
             $item->workOrder->unit?->current_plate ?? 'Unit',
             $item->planningItem?->name ?? 'Item'
@@ -94,8 +94,8 @@ class FleetNotificationService
 
         $item->loadMissing('planningItem');
 
-        $this->notifyRoles([UserRole::SpvHo], 'work_order_approved', 'WO disetujui untuk Spv HO', sprintf(
-            'WO #%d %s - %s sudah disetujui dan membutuhkan koordinasi part.',
+        $this->notifyRoles([UserRole::SpvHo], 'work_order_approved', 'PK disetujui untuk Spv HO', sprintf(
+            'PK #%d %s - %s sudah disetujui dan membutuhkan koordinasi suku cadang.',
             $workOrder->id,
             $workOrder->unit?->current_plate,
             $item->planningItem?->name
@@ -125,8 +125,8 @@ class FleetNotificationService
 
     public function unitBreakdown(Unit $unit): void
     {
-        $this->notifyRoles([UserRole::SpvHo], 'unit_breakdown', 'Unit Breakdown diinput', sprintf(
-            '%s ditandai Breakdown dan perlu dipantau.',
+        $this->notifyRoles([UserRole::SpvHo], 'unit_breakdown', 'Unit dilaporkan rusak', sprintf(
+            '%s ditandai rusak dan perlu dipantau.',
             $unit->current_plate
         ), ['unit_id' => $unit->id]);
     }
@@ -135,7 +135,7 @@ class FleetNotificationService
     {
         $transfer->loadMissing(['unit', 'fromSite', 'toSite']);
 
-        $this->notifyRoles([UserRole::SpvHo], 'unit_site_transfer_requested', 'Pindah Site menunggu approval', sprintf(
+        $this->notifyRoles([UserRole::SpvHo], 'unit_site_transfer_requested', 'Pindah lokasi menunggu persetujuan', sprintf(
             '%s diajukan pindah dari %s ke %s.',
             $transfer->unit?->current_plate ?? 'Unit',
             $transfer->fromSite?->name ?? '-',
@@ -157,7 +157,7 @@ class FleetNotificationService
             'unit_site_transfer_id' => $transfer->id,
         ];
 
-        $this->notifyRoles([UserRole::PlannerArea], 'unit_site_transfer_approved_old_region', 'Unit pindah site', sprintf(
+        $this->notifyRoles([UserRole::PlannerArea], 'unit_site_transfer_approved_old_region', 'Unit pindah lokasi', sprintf(
             '%s sudah dipindah dari %s ke %s dan tidak lagi masuk scope area lama.',
             $transfer->unit?->current_plate ?? 'Unit',
             $transfer->fromSite?->name ?? '-',
@@ -165,7 +165,7 @@ class FleetNotificationService
         ), $data, $oldSiteId);
 
         $this->notifyRoles([UserRole::PlannerArea], 'unit_site_transfer_approved_new_region', 'Unit baru masuk area', sprintf(
-            '%s sudah masuk ke %s. WO aktif ikut berpindah scope.',
+            '%s sudah masuk ke %s. PK aktif ikut berpindah cakupan.',
             $transfer->unit?->current_plate ?? 'Unit',
             $transfer->toSite?->name ?? '-'
         ), $data, $newSiteId);
@@ -182,19 +182,19 @@ class FleetNotificationService
         $overdueCount = $items->count();
         $message = $overdueCount > 1
             ? sprintf(
-                '%s - %s sudah overdue (%d WO menunggu tindakan).',
+                '%s - %s sudah terlambat (%d PK menunggu tindakan).',
                 $item->workOrder->unit?->current_plate ?? 'Unit',
                 $item->planningItem?->name ?? 'Item',
                 $overdueCount
             )
             : sprintf(
-                '%s - %s di %s sudah overdue.',
+                '%s - %s di %s sudah terlambat.',
                 $item->workOrder->unit?->current_plate ?? 'Unit',
                 $item->planningItem?->name ?? 'Item',
                 $item->workOrder->site?->name ?? 'site'
             );
 
-        $this->notifyRoles([UserRole::SpvHo], 'maintenance_overdue', 'Item maintenance overdue', $message, [
+        $this->notifyRoles([UserRole::SpvHo], 'maintenance_overdue', 'Item perawatan terlambat', $message, [
             'url' => route('work-orders.show', $item->workOrder),
             'work_order_id' => $item->work_order_id,
             'work_order_item_ids' => $items->pluck('id')->values()->all(),
@@ -208,8 +208,8 @@ class FleetNotificationService
     {
         $flag->loadMissing(['unit', 'planningItem']);
 
-        $this->notifyRoles([UserRole::PlannerArea, UserRole::SpvHo], 'high_usage_window_2', 'High Usage Window 2', sprintf(
-            '%s - %s perlu input jadwal baru karena High Usage belum ditindaklanjuti.',
+        $this->notifyRoles([UserRole::PlannerArea, UserRole::SpvHo], 'high_usage_window_2', 'Pemakaian Tinggi Periode 2', sprintf(
+            '%s - %s perlu input jadwal baru karena Pemakaian Tinggi belum ditindaklanjuti.',
             $flag->unit?->current_plate ?? 'Unit',
             $flag->planningItem?->name ?? 'Item'
         ), [
@@ -343,7 +343,7 @@ class FleetNotificationService
             return 'Cakupan region '.$user->area->name;
         }
 
-        return 'Cakupan site '.($user->site?->name ?? '-');
+        return 'Cakupan lokasi '.($user->site?->name ?? '-');
     }
 
     /**

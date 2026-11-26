@@ -563,6 +563,7 @@ class WorkOrderBoardTest extends TestCase
         $pageSource = file_get_contents(resource_path('js/Pages/WorkOrders/Index.tsx'));
 
         $this->assertStringNotContainsString('WO #', $pageSource);
+        $this->assertStringNotContainsString('PK #', $pageSource);
         $this->assertStringContainsString('Unit ini juga punya {item.other_active_items_count} item lain yang perlu ditindak', $pageSource);
         $this->assertStringContainsString("route('work-orders.show', item.work_order_id)", $pageSource);
     }
@@ -1017,7 +1018,7 @@ class WorkOrderBoardTest extends TestCase
         $this->assertSame('postpone', $postponeItem->refresh()->status);
 
         $this->actingAs($planner)
-            ->post(route('work-order-items.blocked', $blockedItem), ['reason' => 'Menunggu part'])
+            ->post(route('work-order-items.blocked', $blockedItem), ['reason' => 'Menunggu suku cadang'])
             ->assertRedirect();
 
         $this->assertSame('blocked', $blockedItem->refresh()->status);
@@ -1330,7 +1331,8 @@ class WorkOrderBoardTest extends TestCase
 
         $this->assertStringContainsString('placeholder="Cari unit atau item, misal: KT 8473 atau Service B"', $pageSource);
         $this->assertStringContainsString('onChange={(event) => setSearch(event.target.value)}', $pageSource);
-        $this->assertStringContainsString('}, 300);', $pageSource);
+        $this->assertStringContainsString('useDebouncedApply(applyFilters, search);', $pageSource);
+        $this->assertStringContainsString('delayMs = 300', file_get_contents(resource_path('js/Components/FilterControls.tsx')));
         $this->assertStringContainsString("only: ['boardColumns', 'filters']", $pageSource);
         $this->assertStringContainsString("title: `Tidak ada hasil untuk '\${appliedSearch}'`", $pageSource);
         $this->assertStringContainsString('search: search || undefined', $pageSource);

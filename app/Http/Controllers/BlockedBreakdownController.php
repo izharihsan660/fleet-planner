@@ -32,17 +32,17 @@ class BlockedBreakdownController extends Controller
         $this->abortIfCannotAccessSite($request->user(), $item->workOrder->site_id);
 
         if ($item->workOrder->unit?->status === 'breakdown') {
-            return back()->withErrors(['action' => 'Unit sedang Breakdown. Input KM baru dan isi part yang diganti sebelum melanjutkan aksi normal.']);
+            return back()->withErrors(['action' => 'Unit sedang rusak. Input KM baru dan isi suku cadang yang diganti sebelum melanjutkan aksi normal.']);
         }
 
         if (! in_array($item->status, ['on_hold', 'in_progress', 'overdue'], true)) {
-            return back()->withErrors(['action' => 'Hanya item On Hold, In Progress, atau Overdue yang bisa ditandai Blocked.']);
+            return back()->withErrors(['action' => 'Hanya item Menunggu, Sedang Dikerjakan, atau Terlambat yang bisa ditandai Terhambat.']);
         }
 
         $service->markBlocked($item, $request->user(), $request->string('reason')->toString());
         $workOrderProgressService->sync($item->workOrder->refresh());
 
-        return back()->with('status', 'Item work order berhasil ditandai Blocked.');
+        return back()->with('status', 'Item perintah kerja berhasil ditandai Terhambat.');
     }
 
     public function resolveBlocked(WorkOrderItem $item, WorkOrderProgressService $workOrderProgressService): RedirectResponse
@@ -53,13 +53,13 @@ class BlockedBreakdownController extends Controller
         $this->abortIfCannotAccessSite(request()->user(), $item->workOrder->site_id);
 
         if ($item->status !== 'blocked') {
-            return back()->withErrors(['action' => 'Hanya item Blocked yang bisa di-resolve.']);
+            return back()->withErrors(['action' => 'Hanya item Terhambat yang bisa diselesaikan.']);
         }
 
         $item->update(['status' => 'on_hold']);
         $workOrderProgressService->sync($item->workOrder->refresh());
 
-        return back()->with('status', 'Blocked berhasil di-resolve. Item kembali On Hold.');
+        return back()->with('status', 'Status Terhambat berhasil diselesaikan. Item kembali Menunggu.');
     }
 
     public function markBreakdown(MarkConditionRequest $request, Unit $unit, BlockedBreakdownService $service): RedirectResponse
@@ -69,7 +69,7 @@ class BlockedBreakdownController extends Controller
 
         $service->markBreakdown($unit, $request->user(), $request->string('reason')->toString());
 
-        return back()->with('status', 'Unit berhasil ditandai Breakdown.');
+        return back()->with('status', 'Unit berhasil ditandai Rusak.');
     }
 
     public function storeInspection(
@@ -126,7 +126,7 @@ class BlockedBreakdownController extends Controller
             $unit->update(['status' => 'active']);
         }
 
-        return back()->with('status', 'Inspeksi breakdown tersimpan, cycle lanjut normal.');
+        return back()->with('status', 'Inspeksi unit rusak tersimpan, siklus berjalan normal kembali.');
     }
 
     private function abortIfCannotAccessSite(User $user, int $siteId): void

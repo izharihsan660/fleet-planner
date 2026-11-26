@@ -383,8 +383,8 @@ class WorkOrderActionWorkflowTest extends TestCase
         $pageSource = file_get_contents(resource_path('js/Pages/WorkOrders/Show.tsx'));
 
         $this->assertStringContainsString('Alasan penolakan:', $pageSource);
-        $this->assertStringContainsString('Submit Ulang Replace', $pageSource);
-        $this->assertStringContainsString('Submit Ulang Postpone', $pageSource);
+        $this->assertStringContainsString('Ajukan Ulang Penggantian', $pageSource);
+        $this->assertStringContainsString('Ajukan Ulang Penundaan', $pageSource);
     }
 
     public function test_planner_area_can_resubmit_rejected_postpone_with_revised_schedule(): void

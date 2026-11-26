@@ -30,7 +30,7 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Masuk" />
 
             <div className="mb-6 space-y-1 text-center">
                 <h1 className="text-2xl font-semibold text-foreground">Masuk ke Fleet Planner</h1>
@@ -62,7 +62,7 @@ export default function Login({
                 </div>
 
                 <div>
-                    <InputLabel htmlFor="password" value="Password" />
+                    <InputLabel htmlFor="password" value="Kata Sandi" />
 
                     <TextInput
                         id="password"

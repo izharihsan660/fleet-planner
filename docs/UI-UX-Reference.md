@@ -40,7 +40,7 @@ Semua warna netral dalam OKLCH. Gunakan token semantik, jangan hex:
 | `border` / `input` / `ring` | `0.922` / `0.922` / `0.708` | 10% / 15% putih / `0.556` | Garis, input, fokus |
 | `chart-1..5` | abu bertingkat | sama | Seri chart netral |
 | `brand` / `brand-foreground` | `oklch(0.488 0.2 264)` / putih | `oklch(0.62 0.19 264)` / putih | Identitas: logo, item navigasi aktif, titik notifikasi belum dibaca, link di menu. **Sementara**, menunggu warna resmi NAJ |
-| `success` / `success-foreground` | `oklch(0.527 0.137 150)` / putih | `oklch(0.56 0.14 150)` / putih | **Hanya** untuk aksi keputusan positif (Setuju di Antrian Approval), berpasangan dengan `destructive` untuk Tolak. Status selesai tetap memakai `StatusBadge tone="safe"` |
+| `success` / `success-foreground` | `oklch(0.527 0.137 150)` / putih | `oklch(0.56 0.14 150)` / putih | **Hanya** untuk aksi keputusan positif (Setuju di Antrian Persetujuan), berpasangan dengan `destructive` untuk Tolak. Status selesai tetap memakai `StatusBadge tone="safe"` |
 | `brand-soft` / `brand-soft-foreground` | tint biru muda / biru tua | biru gelap / biru muda | Latar + teks item navigasi aktif, avatar inisial |
 | `sidebar-*` | `sidebar-primary` = `brand` | `sidebar-primary` = `brand` | Sidebar |
 
@@ -95,10 +95,10 @@ Warna status di luar token netral **hanya** lewat `StatusBadge`:
 | | Input KM | superadmin |
 | | Riwayat Inspeksi · Perintah Kerja (PK) | semua non-mekanik |
 | | Daftar Kerja | superadmin, spv_ho, planner_area |
-| | Antrian Approval | superadmin, spv_ho |
+| | Antrian Persetujuan | superadmin, spv_ho |
 | | Pemakaian Tinggi · Proyeksi | superadmin, spv_ho, planner_area |
 | | Laporan | semua non-mekanik |
-| Master Data | Lokasi · Wilayah · Unit · Item Perawatan · Pengecualian Interval · Import Data · Pengaturan Sistem | superadmin, spv_ho |
+| Master Data | Lokasi · Wilayah · Unit · Item Perawatan · Pengecualian Interval · Impor Data · Pengaturan Sistem | superadmin, spv_ho |
 | Admin | Manajemen Pengguna | superadmin |
 
 > Sumber: `resources/js/Layouts/AuthenticatedLayout.tsx`. Kalau menambah menu, tambahkan juga middleware/policy di server.
@@ -119,22 +119,22 @@ Warna status di luar token netral **hanya** lewat `StatusBadge`:
 |---|---|---|
 | **Kartu ringkasan + chart** | Ringkasan | `Card` + `CardHeader/Title/Description`. Chart Recharts memakai `chartTheme(appliedTheme)` |
 | **Kanban 5 kolom** | Perintah Kerja | Kolom: Akan Datang, Ancang-ancang, Menunggu, Sedang Dikerjakan, Selesai, dengan garis aksen atas per kolom (§9.2) dan judul + `(jumlah)`. Desktop: kolom `min-w-[280px] flex-1` dalam kontainer scroll horizontal. Di bawah `md`: satu kolom per tampilan, dipilih lewat chip (`aria-pressed`). **Setiap kolom punya empty state** dengan penjelasan + CTA bila relevan. Pagination per kolom memakai "Muat Lebih Banyak" |
-| **Daftar + aksi massal** | Daftar Kerja, Antrian Approval | Filter di atas (grid `grid-cols-1` + Select `w-full min-w-0`, tombol "Terapkan filter"). Desktop (`md+`): tabel dengan checkbox, kolom pertama "Unit & Item" memakai `ItemIcon`, header kolom uppercase kecil. Mobile: daftar kartu (`ItemHeading` + checkbox di slot `menu`) dengan tombol "Pilih semua". Baris terpilih memakai `data-[state=selected]:bg-brand-soft/60`. Setelah ada pilihan muncul `SelectionBar` (sticky di bawah konten, bukan fixed) → panel bawah (bottom sheet) untuk mengisi atau memutuskan. Panel bisa ditutup dengan Escape, kecuali saat dialog konfirmasi terbuka |
+| **Daftar + aksi massal** | Daftar Kerja, Antrian Persetujuan | Filter di atas (grid `grid-cols-1` + Select `w-full min-w-0`, tombol "Terapkan filter"). Desktop (`md+`): tabel dengan checkbox, kolom pertama "Unit & Item" memakai `ItemIcon`, header kolom uppercase kecil. Mobile: daftar kartu (`ItemHeading` + checkbox di slot `menu`) dengan tombol "Pilih semua". Baris terpilih memakai `data-[state=selected]:bg-brand-soft/60`. Setelah ada pilihan muncul `SelectionBar` (sticky di bawah konten, bukan fixed) → panel bawah (bottom sheet) untuk mengisi atau memutuskan. Panel bisa ditutup dengan Escape, kecuali saat dialog konfirmasi terbuka |
 | **Tabs** | Proyeksi (Per Unit / Per Item / Kalender / Part / Kebutuhan Manual), Laporan (6 tab) | Tab = sudut pandang data yang sama. Filter dipasang di atas tabs |
-| **Detail + aksi per item** | WO detail | Banner kondisi (Breakdown merah, Warranty teal) di atas, lalu kartu per item dengan badge, info due, dan tombol aksi sesuai status |
+| **Detail + aksi per item** | WO detail | Banner kondisi (Rusak merah, Garansi teal) di atas, lalu kartu per item dengan badge, info due, dan tombol aksi sesuai status |
 | **Form master data** | Sites/Regions/Units/… `Create`/`Edit` + `Form.tsx` bersama | Satu `Form.tsx` dipakai Create dan Edit. `useForm` Inertia. Error di bawah field |
 | **Bottom sheet mobile** | Tugas Saya (selesaikan item) | `fixed inset-0 … items-end` di HP, berubah jadi dialog tengah mulai `sm` |
 | **Halaman 403** | `Errors/Forbidden` | Dirender otomatis untuk 403 pada request Inertia |
 
 ### 4.3 Pola filter (halaman daftar)
 
-Dipakai di Perintah Kerja, Daftar Kerja, dan Antrian Approval. Komponennya di `resources/js/Components/FilterControls.tsx`.
+Dipakai di Perintah Kerja, Daftar Kerja, dan Antrian Persetujuan. Komponennya di `resources/js/Components/FilterControls.tsx`.
 
 | Aturan | Detail |
 |---|---|
 | **Langsung berlaku** | Select, combobox, dan checkbox menerapkan filter saat diubah (`useApplyOnChange`). Pencarian menunggu 300 ms setelah berhenti mengetik (`useDebouncedApply`). Tidak ada tombol "Cari"/"Terapkan". Enter di kolom cari tetap menerapkan langsung |
 | **URL = sumber kebenaran** | Filter dikirim lewat `router.get(..., { preserveState, preserveScroll, replace })`, sehingga URL bisa dibagikan dan tombol back tidak menumpuk riwayat |
-| **Filter aktif terlihat** | `ActiveFilterChips` menampilkan setiap filter non-default sebagai chip dengan tombol ×. "Reset semua" muncul bila ada lebih dari satu chip. Urutan (sort) bukan filter, jadi tidak tampil sebagai chip |
+| **Filter aktif terlihat** | `ActiveFilterChips` menampilkan setiap filter non-default sebagai chip dengan tombol ×. "Hapus semua" muncul bila ada lebih dari satu chip. Urutan (sort) bukan filter, jadi tidak tampil sebagai chip |
 | **Filter utama vs sekunder** | Jika filternya banyak (PK), yang sering dipakai (cari, lokasi, urutan) tetap terlihat. Sisanya masuk panel yang dibuka lewat `FilterToggleButton`, yang menampilkan jumlah filter sekunder aktif. Panel otomatis terbuka bila halaman dibuka dengan filter sekunder aktif |
 | **Lebar aman** | Grid filter memakai `grid-cols-1` (= `minmax(0,1fr)`) dan trigger Select `w-full min-w-0`, supaya label panjang terpotong, bukan melebarkan form. Grid berisi kontrol beda tinggi memakai `items-center` |
 | **Hasil terlihat** | Jumlah hasil ada di judul kolom/bagian, mis. "Menunggu (79)" |
@@ -147,22 +147,48 @@ Dipakai di Perintah Kerja, Daftar Kerja, dan Antrian Approval. Komponennya di `r
 
 | Hal | Aturan |
 |---|---|
-| Bahasa | Bahasa Indonesia. Istilah teknis yang sudah dikenal user boleh tetap (Replace, Postpone, Breakdown, Warranty, WO) |
-| Angka & KM | `value.toLocaleString('id-ID')` → `12.500`. Desimal maksimal 1 digit (`maximumFractionDigits: 1`) |
+| Bahasa | **Seluruh teks UI dalam Bahasa Indonesia** (keputusan 2026-11-26). Yang tetap: nama produk (Fleet Planner), nama role (Superadmin, Spv HO, Planner Area, Mekanik), dan kata serapan baku (Filter, Email, Excel). Lihat tabel istilah di bawah |
+| Angka & KM | **Selalu** `value.toLocaleString('id-ID')` → `12.500` (jangan `toLocaleString()` tanpa locale). Desimal maksimal 1 digit (`maximumFractionDigits: 1`) |
+| Pesan validasi | `lang/en/validation.php` berisi pesan + nama field Bahasa Indonesia (mengikuti konvensi `lang/en/auth.php`; locale `id` jatuh ke `en`). Tambahkan nama field baru di `attributes` |
 | Tanggal | Data dikirim `YYYY-MM-DD`. Label bulan di server: `translatedFormat('F Y')` (locale `id`) |
 | Zona waktu | `Asia/Makassar` (WITA) |
 | Pesan sukses | Flash `status` dari redirect, mis. "Replace berhasil diajukan untuk approval SPV." |
 | Pesan error | Validasi di bawah field (`InputError`). Error aksi lewat `errors.action` |
 | Tombol | Kata kerja singkat: "Submit Replace", "Approve", "Reject", "Selesaikan", "Koreksi Tanggal Selesai" |
 
+### 5.1 Istilah baku (Inggris → UI)
+
+| Istilah lama | Dipakai di UI |
+|---|---|
+| Replace / Submit Replace | Penggantian / Ajukan Penggantian |
+| Postpone | Penundaan (disetujui: Ditunda) |
+| Approve / Approval / Reject | Setujui / Persetujuan / Tolak |
+| Due, Due Date, Due KM | Jatuh tempo, Tanggal jatuh tempo, KM jatuh tempo |
+| Overdue | Terlambat |
+| Baseline | Data awal |
+| Breakdown | Rusak |
+| Blocked | Terhambat · Menunggu suku cadang (bila karena part) |
+| Part | Suku cadang |
+| Warranty | Garansi |
+| High Usage / Window | Pemakaian Tinggi / Periode |
+| Work Order / WO | Perintah Kerja / PK |
+| Task / Trigger | Tugas / Pemicu (otomatis) |
+| Site / Region | Lokasi / Wilayah |
+| Edit / Create / Save / Cancel / Delete | Ubah / Tambah / Simpan / Batal / Hapus |
+| Detail / Reset / Export / Import / Preview | Rincian / Hapus (filter) / Ekspor / Impor / Pratinjau |
+| Log | Riwayat |
+
 ## 6. Kamus Label Status (internal → UI)
+
+Label status di frontend diambil dari **`resources/js/lib/statusLabels.ts`** (`workOrderItemStatusLabel`, `workOrderStatusLabel`, `triggerTypeLabel`, `unitStatusLabel`, `transferStatusLabel`, `itemActionLabel`). Jangan menampilkan nilai status mentah (`{item.status}`).
+
 
 | Internal | Badge Kanban (`WorkOrderController`) | Label Proyeksi |
 |---|---|---|
 | `on_hold` | "Belum ada tindakan" / "Menunggu jadwal mekanik" | Menunggu |
 | `overdue` | "Terlambat N hari" / "Lewat N KM" (danger) | Terlambat |
 | `replace`, `postpone`, `pending_create` | "Menunggu persetujuan" (info) | Penggantian / Penundaan / Menunggu Approval |
-| `in_progress` | "Sedang dikerjakan" (info) / "{Mekanik} - {tanggal}" (neutral) / "Overdue" bila lewat due | Sedang Dikerjakan |
+| `in_progress` | "Sedang dikerjakan" (info) / "{Mekanik} - {tanggal}" (neutral) / "Terlambat" bila lewat jatuh tempo | Sedang Dikerjakan |
 | `rejected` | "Pengajuan ditolak, ajukan ulang" (rejected) | Ditolak |
 | `blocked` | — | Terhambat |
 | `breakdown` | "Unit rusak, belum bisa dikerjakan" (danger) | Rusak/Mogok |
@@ -170,7 +196,7 @@ Dipakai di Perintah Kerja, Daftar Kerja, dan Antrian Approval. Komponennya di `r
 | `postponed` | — | Ditunda |
 | baseline kosong | "Data awal belum diisi" (neutral) | (dikecualikan) |
 
-> Kamus label saat ini tersebar di beberapa controller. **Aturan untuk kode baru:** ambil label dari satu tempat. Kandidatnya adalah enum PHP untuk status item, yang belum ada.
+> Label badge papan PK, Daftar Kerja, dan Proyeksi masih dibentuk di controller PHP. Kamus frontend di atas dipakai untuk status yang dirender di React. Menyatukan keduanya (mis. lewat enum PHP) masih jadi pekerjaan lanjutan.
 
 ## 7. Aksesibilitas & Responsif — Checklist PR UI
 
@@ -191,7 +217,7 @@ Dipakai di Perintah Kerja, Daftar Kerja, dan Antrian Approval. Komponennya di `r
 | U2 | WO detail memakai warna ad-hoc (`bg-indigo-50` untuk status WO, `bg-green-50` untuk Warranty) yang berbeda dari `StatusBadge` (Warranty = teal) | Ganti dengan `StatusBadge` |
 | U3 | Status WO di header detail ditampilkan mentah (`open`, `in_progress`) | Pakai kamus label §6 |
 | U4 | Campuran tombol Breeze dan shadcn `Button` | Migrasi bertahap ke `ui/button` |
-| ~~U4 (sebagian)~~ | ~~Tombol Breeze di kartu PK, Daftar Kerja, Antrian Approval~~ | **Selesai** untuk tiga halaman itu (tahap 2–3). Form aksi bersama (`WorkOrderItemActionForms`), `ConfirmDialog`, WO detail, dan halaman master data masih memakai tombol Breeze |
+| ~~U4 (sebagian)~~ | ~~Tombol Breeze di kartu PK, Daftar Kerja, Antrian Persetujuan~~ | **Selesai** untuk tiga halaman itu (tahap 2–3). Form aksi bersama (`WorkOrderItemActionForms`), `ConfirmDialog`, WO detail, dan halaman master data masih memakai tombol Breeze |
 | ~~U5~~ | ~~Deklarasi `Figtree` sisa Breeze~~ | **Selesai** (tahap 1, 2026-11-26) |
 | U6 | Token `chart-1..5` semuanya abu-abu, sehingga chart multi-seri sulit dibedakan | Definisikan palet chart kategorikal yang aman untuk kedua tema |
 
@@ -226,14 +252,14 @@ Warna aksen kolom mengikuti tone `StatusBadge` agar satu warna selalu berarti ha
 ```
 ┌──────────────────────────────────────────┐
 │ [ikon item]  KT 8404 YR          ⋯ menu │  ← plat (semibold) + menu aksi sekunder
-│              WO #1234 · BPN             │  ← muted: nomor WO + lokasi
+│              BPN                        │  ← muted: lokasi (nomor PK sengaja TIDAK ditampilkan)
 ├──────────────────────────────────────────┤
-│ ◉ Ban Depan                             │  ← item perawatan (ikon per kategori)
-│ ⌚ Due 12 Des 2026 · 45.000 KM           │  ← due efektif
-│ 👤 Budi (mekanik) · rencana 10 Des       │  ← hanya bila sudah terjadwal
-│ [Terlambat 3 hari] [High Usage] [Prioritas] │  ← StatusBadge, maks 3 + "+N"
+│ Ban Depan                               │  ← item perawatan
+│ ⌚ Jatuh tempo 12 Des 2026 · 45.000 KM   │  ← jatuh tempo efektif
+│ [Terlambat 3 hari] [Menunggu persetujuan] [Prioritas] │  ← StatusBadge, maks 3 + "+N"
+│ Unit ini juga punya 3 item lain yang perlu ditindak │  ← bila ada item aktif lain
 ├──────────────────────────────────────────┤
-│ [ Aksi utama sesuai status ] [ Detail ] │  ← 2 tombol setara
+│ [ Aksi utama sesuai status      ] [ ↗ ] │  ← aksi utama + tombol ikon Rincian
 └──────────────────────────────────────────┘
 ```
 
@@ -254,7 +280,7 @@ Warna aksen kolom mengikuti tone `StatusBadge` agar satu warna selalu berarti ha
 | R4 | **Badge status di referensi sangat kecil** (±10px, kontras rendah) | Tetap `text-xs` minimal dengan kontras tone `StatusBadge` yang sudah ada |
 | R5 | **Garis warna saja tidak cukup** sebagai pembeda status (buta warna) | Judul kolom tetap ditulis, dan badge tetap memuat teks |
 | R6 | **Mobile**: Kanban 5 kolom tidak cocok untuk layar HP | Di bawah `md`, papan berubah menjadi **tab bersegmen per kolom** dengan daftar kartu vertikal. Mekanik tetap memakai Tugas Saya |
-| R7 | Restyle menyentuh banyak halaman | Urutan bertahap: (1) ✅ token brand + sidebar/topbar (2026-11-26), (2) ✅ kartu & kolom PK (2026-11-26), (3) ✅ Daftar Kerja/Antrian Approval memakai kartu atau tabel yang sama (2026-11-26), (4) bersihkan backlog §8 |
+| R7 | Restyle menyentuh banyak halaman | Urutan bertahap: (1) ✅ token brand + sidebar/topbar (2026-11-26), (2) ✅ kartu & kolom PK (2026-11-26), (3) ✅ Daftar Kerja/Antrian Persetujuan memakai kartu atau tabel yang sama (2026-11-26), (4) bersihkan backlog §8 |
 
 ### 9.5 Checklist penerimaan desain PK baru
 

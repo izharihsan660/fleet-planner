@@ -166,7 +166,7 @@ class WorkListTest extends TestCase
                 ->where('items.0.id', $triggerItem->id)
                 ->has('baselineItems', 1)
                 ->where('baselineItems.0.id', $baselineItem->id)
-                ->where('baselineItems.0.status_label', 'Baseline Belum Diisi')
+                ->where('baselineItems.0.status_label', 'Data Awal Belum Diisi')
                 ->where('baselineItems.0.due_km', null)
                 ->where('baselineItems.0.due_date', null)
             );
@@ -320,7 +320,7 @@ class WorkListTest extends TestCase
         $this->assertStringContainsString('{showPlannedDate && <div>', $formSource);
         $this->assertStringContainsString("...(showPlannedDate ? { planned_date: plannedDate ?? '' } : {}),", $formSource);
         $this->assertStringContainsString('Mekanik Penanggung Jawab', $formSource);
-        $this->assertStringContainsString('Jadwal Mekanik — setelah approval', $formSource);
+        $this->assertStringContainsString('Jadwal Mekanik — setelah disetujui', $formSource);
     }
 
     public function test_submit_from_daftar_kerja_updates_items_like_detail_actions(): void

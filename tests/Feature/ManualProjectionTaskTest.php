@@ -70,7 +70,7 @@ class ManualProjectionTaskTest extends TestCase
         $this->assertSame([], app(ProjectionService::class)->calculate(1)['by_unit']);
 
         $this->get(route('projections.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('manual_projections.data.0.task_status_label', 'Menunggu Approval')
+            ->where('manual_projections.data.0.task_status_label', 'Menunggu Persetujuan')
             ->where('manual_projections.data.0.work_order_id', $task->work_order_id)
             ->where('manual_projections.data.0.assigned_mechanic_name', $mechanic->name));
 
@@ -301,7 +301,7 @@ class ManualProjectionTaskTest extends TestCase
         $task->update(['status' => $status, 'approved_at' => now()]);
 
         $this->patchJson(route('projections.manual.cancel', $manual))->assertUnprocessable()
-            ->assertJsonPath('errors.manual_projection.0', 'Task sudah disetujui, selesaikan atau batalkan lewat Work Order');
+            ->assertJsonPath('errors.manual_projection.0', 'Tugas sudah disetujui, selesaikan atau batalkan lewat Perintah Kerja');
         $this->assertSame('active', $manual->fresh()->status);
         $this->assertSame($status, $task->fresh()->status);
         $this->assertNull($manual->fresh()->cancelled_at);

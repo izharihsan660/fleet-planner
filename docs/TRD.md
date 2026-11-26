@@ -145,7 +145,7 @@ Error 403 pada request Inertia dirender sebagai halaman `Errors/Forbidden`.
 | Lihat PK (Kanban) / WO detail | ✓ | ✓ | ✓ wilayah | ✓ site |
 | Daftar Kerja | ✓ | ✓ | ✓ wilayah | – |
 | Submit Replace / Postpone, assign mekanik | ✓ | – | ✓ wilayah | – |
-| Approve / reject (WO detail dan Antrian Approval) | ✓ | ✓ | – | – |
+| Approve / reject (WO detail dan Antrian Persetujuan) | ✓ | ✓ | – | – |
 | Complete item | ✓ | – | ✓ wilayah | ✓ site |
 | Blocked / Breakdown | ✓ | – | ✓ | ✓ |
 | Pemakaian Tinggi: lihat / aksi | ✓ / ✓ | ✓ / – | ✓ / ✓ (wilayah) | – |
@@ -194,7 +194,7 @@ Setiap mutasi status item harus diakhiri `WorkOrderProgressService::sync($wo)`. 
 
 ### 7.4 Dua sumber "site"
 - Halaman PK dan Proyeksi membaca `units.site_id`.
-- Daftar Kerja, Ringkasan, Antrian Approval, dan Laporan membaca `work_orders.site_id`.
+- Daftar Kerja, Ringkasan, Antrian Persetujuan, dan Laporan membaca `work_orders.site_id`.
 - `UnitObserver` menyamakan keduanya saat unit pindah. `fleet:sync-work-order-sites` memperbaiki data lama.
 
 ## 8. Notifikasi
@@ -231,8 +231,8 @@ Production: container `fleet-planner-scheduler` (`schedule:work`) dan `fleet-pla
 
 | Arah | Format | Jalur |
 |---|---|---|
-| Import unit | CSV | Menu Import Data (preview → commit) atau `units:sync-from-register` |
-| Import planning unit | CSV | Menu Import Data → queue job |
+| Import unit | CSV | Menu Impor Data (preview → commit) atau `units:sync-from-register` |
+| Import planning unit | CSV | Menu Impor Data → queue job |
 | Import baseline | CSV / XLSX (sheet "Siap Import") | `planning:import-baseline`, `planning:import-baseline-sheet` |
 | Export proyeksi | XLSX (Summary + Detail per kelompok kendaraan & bulan) | `projections.export` → `ProjectionExport` |
 | Export laporan | XLSX per tab | `reports.export` → `ReportExport` |

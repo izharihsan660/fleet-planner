@@ -76,7 +76,7 @@ export default function Index({ flags, canTakeAction }: PageProps<{ flags: Pagin
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            {['Unit', 'Lokasi', 'Item', 'Avg KM/Hari', 'Estimasi Due', 'Terdeteksi Pada', 'Periode', 'Aksi'].map((header) => <TableHead key={header}>{header}</TableHead>)}
+                                            {['Unit', 'Lokasi', 'Item', 'Rata-rata KM/Hari', 'Estimasi Jatuh Tempo', 'Terdeteksi Pada', 'Periode', 'Aksi'].map((header) => <TableHead key={header}>{header}</TableHead>)}
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -108,7 +108,7 @@ export default function Index({ flags, canTakeAction }: PageProps<{ flags: Pagin
                                         ))}
                                         {flags.data.length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Belum ada flag High Usage aktif.</TableCell>
+                                                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Belum ada penanda Pemakaian Tinggi yang aktif.</TableCell>
                                             </TableRow>
                                         )}
                                     </TableBody>
@@ -124,10 +124,10 @@ export default function Index({ flags, canTakeAction }: PageProps<{ flags: Pagin
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Input Jadwal Baru</DialogTitle>
-                        <DialogDescription>Ajukan tanggal unit bisa dipegang, due KM, dan due date baru untuk approval SPV.</DialogDescription>
+                        <DialogDescription>Ajukan tanggal unit bisa dipegang, KM jatuh tempo, dan tanggal jatuh tempo baru untuk persetujuan SPV.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitSchedule} className="space-y-5">
-                        {Object.keys(scheduleForm.errors).length > 0 && <p className="rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive">Submit gagal. Periksa tanggal dan KM yang wajib diisi sebelum kirim ke SPV.</p>}
+                        {Object.keys(scheduleForm.errors).length > 0 && <p className="rounded-lg bg-destructive/10 p-3 text-sm font-medium text-destructive">Pengajuan gagal. Periksa tanggal dan KM yang wajib diisi sebelum kirim ke SPV.</p>}
                         <div className="space-y-2">
                             <Label htmlFor="available_date">Kapan Unit Bisa Dipegang</Label>
                             <Input id="available_date" type="date" value={scheduleForm.data.available_date} onChange={(event) => scheduleForm.setData('available_date', event.target.value)} />
@@ -145,14 +145,14 @@ export default function Index({ flags, canTakeAction }: PageProps<{ flags: Pagin
                         </div>
                         <div className="flex justify-end gap-3">
                             <SecondaryButton type="button" onClick={() => setSelectedFlag(null)}>Batal</SecondaryButton>
-                            <PrimaryButton disabled={scheduleForm.processing}>Submit ke SPV</PrimaryButton>
+                            <PrimaryButton disabled={scheduleForm.processing}>Ajukan ke SPV</PrimaryButton>
                         </div>
                     </form>
                 </DialogContent>
             </Dialog>
 
-            <ConfirmDialog show={actionConfirmation !== null} message={`${actionConfirmation?.action === 'triggered' ? 'Approve Buat Task Sekarang' : 'Reject High Usage'} untuk ${actionConfirmation?.flag.unit?.current_plate ?? 'unit'} - ${actionConfirmation?.flag.planning_item?.name ?? 'item'}?`} onCancel={() => setActionConfirmation(null)} onConfirm={confirmTakeAction} />
-            <ConfirmDialog show={confirmSchedule} message={`Submit jadwal High Usage untuk ${selectedFlag?.unit?.current_plate ?? 'unit'} - ${selectedFlag?.planning_item?.name ?? 'item'} pada ${scheduleForm.data.available_date || '-'}?`} processing={scheduleForm.processing} onCancel={() => setConfirmSchedule(false)} onConfirm={confirmSubmitSchedule} />
+            <ConfirmDialog show={actionConfirmation !== null} message={`${actionConfirmation?.action === 'triggered' ? 'Buat tugas sekarang' : 'Tunda tindakan Pemakaian Tinggi'} untuk ${actionConfirmation?.flag.unit?.current_plate ?? 'unit'} - ${actionConfirmation?.flag.planning_item?.name ?? 'item'}?`} onCancel={() => setActionConfirmation(null)} onConfirm={confirmTakeAction} />
+            <ConfirmDialog show={confirmSchedule} message={`Ajukan jadwal Pemakaian Tinggi untuk ${selectedFlag?.unit?.current_plate ?? 'unit'} - ${selectedFlag?.planning_item?.name ?? 'item'} pada ${scheduleForm.data.available_date || '-'}?`} processing={scheduleForm.processing} onCancel={() => setConfirmSchedule(false)} onConfirm={confirmSubmitSchedule} />
         </AuthenticatedLayout>
     );
 }

@@ -71,8 +71,8 @@ const actionLabels: Record<SiteAction['action'], string> = {
 
 const sortDescriptions = {
     priority: 'Item PM Check, Service A, dan Service B ditampilkan lebih dulu.',
-    due_date: 'Item dengan due date paling dekat ditampilkan lebih dulu.',
-    due_km: 'Item dengan due KM paling dekat ditampilkan lebih dulu.',
+    due_date: 'Item dengan tanggal jatuh tempo paling dekat ditampilkan lebih dulu.',
+    due_km: 'Item dengan KM jatuh tempo paling dekat ditampilkan lebih dulu.',
 };
 
 const todayInputValue = () => {
@@ -99,8 +99,8 @@ function workListBadges(item: WorkListItem, includeAssignment: boolean): BoardIt
 
     return [
         { key: 'status', tone: statusTone, label: item.status_label },
-        ...(item.is_overdue ? [{ key: 'overdue', tone: 'danger' as const, label: 'Overdue' }] : []),
-        ...(item.baseline_incomplete && !item.baseline_missing ? [{ key: 'baseline', tone: 'neutral' as const, label: 'Baseline unit belum lengkap' }] : []),
+        ...(item.is_overdue ? [{ key: 'overdue', tone: 'danger' as const, label: 'Terlambat' }] : []),
+        ...(item.baseline_incomplete && !item.baseline_missing ? [{ key: 'baseline', tone: 'neutral' as const, label: 'Data awal unit belum lengkap' }] : []),
         ...(includeAssignment && item.is_scheduled ? [{ key: 'scheduled', tone: 'info' as const, label: `${item.assigned_mechanic_name ?? 'Mekanik'} — ${item.scheduled_date}` }] : []),
         ...(item.is_priority ? [{ key: 'priority', tone: 'priority' as const, label: 'Prioritas' }] : []),
     ];
@@ -260,7 +260,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
             label: selectedItemNames.length <= 2 ? `Item: ${selectedItemNames.join(', ')}` : `${selectedItemNames.length} item perawatan`,
             onRemove: () => setPlanningItemIds([]),
         }] : []),
-        ...(!includeIncompleteBaseline ? [{ key: 'baseline', label: 'Sembunyikan baseline belum lengkap', onRemove: () => setIncludeIncompleteBaseline(true) }] : []),
+        ...(!includeIncompleteBaseline ? [{ key: 'baseline', label: 'Sembunyikan data awal belum lengkap', onRemove: () => setIncludeIncompleteBaseline(true) }] : []),
     ];
     const resetFilters = () => {
         setSearch('');
@@ -352,15 +352,15 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="priority">Prioritas (PM Check/Service A/Service B dulu)</SelectItem>
-                                        <SelectItem value="due_date">Due date terdekat</SelectItem>
-                                        <SelectItem value="due_km">Due KM terdekat</SelectItem>
+                                        <SelectItem value="due_date">Tanggal jatuh tempo terdekat</SelectItem>
+                                        <SelectItem value="due_km">KM jatuh tempo terdekat</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:col-span-2 xl:col-span-4">
                                 <label className="flex items-center gap-2 text-sm text-foreground">
                                     <Checkbox checked={includeIncompleteBaseline} onCheckedChange={(checked) => setIncludeIncompleteBaseline(checked === true)} />
-                                    <span>Tampilkan item dengan baseline belum lengkap</span>
+                                    <span>Tampilkan item dengan data awal belum lengkap</span>
                                 </label>
                                 <ActiveFilterChips filters={activeFilters} onReset={resetFilters} />
                             </div>
@@ -370,7 +370,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                     <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
                             <div>
-                                <h3 className="font-semibold text-foreground">Task Hasil Trigger <span className="font-normal tabular-nums text-muted-foreground">({items.length.toLocaleString('id-ID')})</span></h3>
+                                <h3 className="font-semibold text-foreground">Tugas Otomatis <span className="font-normal tabular-nums text-muted-foreground">({items.length.toLocaleString('id-ID')})</span></h3>
                                 <p className="text-xs text-muted-foreground">{sortDescriptions[sortBy]}</p>
                             </div>
                             <label className="flex items-center gap-2 text-sm text-muted-foreground md:hidden">
@@ -404,11 +404,11 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                                     <div className="min-w-0">
                                                         <p className="font-semibold leading-tight text-foreground">{item.plate_number}</p>
                                                         <p className="mt-0.5 text-sm text-foreground">{item.item_name}</p>
-                                                        <p className="mt-0.5 text-xs text-muted-foreground">{item.site_name} · KM {item.current_odo.toLocaleString('id-ID')}</p>
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">{item.site_name} · KM saat ini: {item.current_odo.toLocaleString('id-ID')}</p>
                                                     </div>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="whitespace-nowrap px-3 py-3 align-top text-sm text-muted-foreground">{item.baseline_missing ? '-' : dueSummary(item.due_date, item.due_km).replace(/^Due /, '')}</TableCell>
+                                            <TableCell className="whitespace-nowrap px-3 py-3 align-top text-sm text-muted-foreground">{item.baseline_missing ? '-' : dueSummary(item.due_date, item.due_km).replace(/^Jatuh tempo /, '')}</TableCell>
                                             <TableCell className="px-3 py-3 align-top"><BadgeRow badges={workListBadges(item, false)} /></TableCell>
                                             <TableCell className="px-3 py-3 align-top">
                                                 {item.is_scheduled ? (
@@ -437,7 +437,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                     <ItemHeading
                                         itemName={item.item_name}
                                         plate={item.plate_number}
-                                        subtitle={`${item.site_name} · KM ${item.current_odo.toLocaleString('id-ID')}`}
+                                        subtitle={`${item.site_name} · KM saat ini: ${item.current_odo.toLocaleString('id-ID')}`}
                                         menu={<Checkbox className="mt-1" aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={isSelected(item)} disabled={!isSelectable(item)} onCheckedChange={() => toggleItem(item.id)} />}
                                     />
                                     <div className="space-y-1 text-sm">
@@ -454,8 +454,8 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
 
                     <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-xs dark:border-amber-500/40 dark:bg-amber-500/10">
                         <div>
-                            <h3 className="font-semibold text-foreground">Baseline Belum Diisi <span className="font-normal tabular-nums text-muted-foreground">({baselineItems.length.toLocaleString('id-ID')})</span></h3>
-                            <p className="mt-1 text-sm text-muted-foreground">Item manual, terpisah dari task hasil trigger dan tidak dianggap Due/Overdue. Tetap dikecualikan dari Normal, High Usage, Proyeksi, dan scheduler sampai Replace selesai.</p>
+                            <h3 className="font-semibold text-foreground">Data Awal Belum Diisi <span className="font-normal tabular-nums text-muted-foreground">({baselineItems.length.toLocaleString('id-ID')})</span></h3>
+                            <p className="mt-1 text-sm text-muted-foreground">Item manual, terpisah dari tugas otomatis dan tidak dianggap jatuh tempo/terlambat. Tetap dikecualikan dari pemicu normal, Pemakaian Tinggi, Proyeksi, dan penjadwal sampai penggantian selesai.</p>
                         </div>
 
                         <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -468,7 +468,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                         <ItemHeading itemName={item.item_name} plate={item.plate_number} subtitle={`${item.site_name} · KM ${item.current_odo.toLocaleString('id-ID')}`} />
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <p className="text-sm font-medium text-foreground">{item.item_name}</p>
-                                            <StatusBadge tone="neutral">Baseline belum diisi</StatusBadge>
+                                            <StatusBadge tone="neutral">Data awal belum diisi</StatusBadge>
                                         </div>
 
                                         {canSubmit && activeBaselineItemId !== item.id && (
@@ -497,7 +497,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                 );
                             })}
 
-                            {baselineItems.length === 0 && <p className="text-sm text-muted-foreground">Tidak ada item baseline kosong untuk filter ini.</p>}
+                            {baselineItems.length === 0 && <p className="text-sm text-muted-foreground">Tidak ada item dengan data awal kosong untuk filter ini.</p>}
                         </div>
                     </section>
 
@@ -505,7 +505,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                         <SelectionBar
                             summary={selectedSummary}
                             hint="Pilihan kamu tetap aman sampai dikirim."
-                            continueLabel="Lanjutkan"
+                            continueLabel="Lanjutkan →"
                             onContinue={() => setIsActionPanelOpen(true)}
                             onClear={() => setSelectedIds([])}
                         />
@@ -524,7 +524,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                             ) : (
                                                 <p className="text-sm font-medium text-foreground">{selectedItems.length} item dari {selectedSiteIds.length} lokasi berbeda — diproses terpisah per lokasi.</p>
                                             )}
-                                            {selectedSiteIds.length > 8 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">Kamu memilih item dari {selectedSiteIds.length} lokasi. Pertimbangkan memilih lebih sedikit lokasi sekaligus agar lebih mudah diperiksa sebelum kirim.</p>}
+                                            {selectedSiteIds.length > 8 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">Kamu memilih item dari {selectedSiteIds.length} lokasi. Pertimbangkan untuk memilih lebih sedikit lokasi sekaligus agar lebih mudah diperiksa sebelum kirim.</p>}
                                             {!canSubmit && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">Akun ini hanya untuk supervisi. Pengiriman pengajuan dilakukan oleh Planner Area atau Superadmin.</p>}
                                         </div>
                                         <Button type="button" variant="ghost" size="icon" aria-label="Tutup panel pengajuan" onClick={() => setIsActionPanelOpen(false)}><X /></Button>
@@ -573,6 +573,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                                         </div>
 
                                                         <div className="mb-4 rounded-lg bg-muted/40 p-3">
+                                                            <p className="mb-2 text-sm font-medium text-foreground">Item yang dipilih:</p>
                                                             <ul className="space-y-1 text-sm text-muted-foreground">
                                                                 {visibleItems.map((item) => <li key={item.id}>{item.plate_number} — {item.item_name}</li>)}
                                                             </ul>

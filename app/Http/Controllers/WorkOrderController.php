@@ -250,11 +250,11 @@ class WorkOrderController extends Controller
         }
 
         if ($planning->is_excluded) {
-            return back()->withErrors(['planning' => 'Planning item ini ditandai Tidak Berlaku untuk unit tersebut.']);
+            return back()->withErrors(['planning' => 'Item perawatan ini ditandai Tidak Berlaku untuk unit tersebut.']);
         }
 
         if (! $planning->isDueEligible()) {
-            return back()->withErrors(['planning' => 'Baseline item belum diisi. Isi baseline sebelum membuat task dari planning.']);
+            return back()->withErrors(['planning' => 'Data awal item belum diisi. Isi data awal sebelum membuat tugas.']);
         }
 
         $assignment = $this->assignmentPayload($request, $planning->unit->site_id);
@@ -284,13 +284,13 @@ class WorkOrderController extends Controller
             });
 
             if ($item === null) {
-                throw ValidationException::withMessages(['planning' => 'Planning item ini sudah memiliki WO aktif.']);
+                throw ValidationException::withMessages(['planning' => 'Item perawatan ini sudah memiliki PK aktif.']);
             }
 
             $notifications->taskCreationRequested($item);
         });
 
-        return back()->with('status', 'Task berhasil diajukan untuk approval SPV.');
+        return back()->with('status', 'Tugas berhasil diajukan untuk persetujuan SPV.');
     }
 
     public function storeManualFinding(StoreManualFindingRequest $request, Unit $unit, ReplaceTaskSubmissionService $submissions): RedirectResponse
@@ -312,7 +312,7 @@ class WorkOrderController extends Controller
 
         if ($excludedItemNames->isNotEmpty()) {
             return back()->withErrors([
-                'planning_item_ids' => 'Item Tidak Berlaku tidak dapat dibuatkan task: '.$excludedItemNames->implode(', ').'.',
+                'planning_item_ids' => 'Item Tidak Berlaku tidak dapat dibuatkan tugas: '.$excludedItemNames->implode(', ').'.',
             ]);
         }
         $assignment = $this->assignmentPayload($request, $unit->site_id);
@@ -330,7 +330,7 @@ class WorkOrderController extends Controller
                     ],
                 );
 
-                abort_if($planning->is_excluded, 422, 'Planning item ini ditandai Tidak Berlaku untuk unit tersebut.');
+                abort_if($planning->is_excluded, 422, 'Item perawatan ini ditandai Tidak Berlaku untuk unit tersebut.');
 
                 $planning->setRelation('unit', $unit);
                 $planning->setRelation('planningItem', $planningItems->get($planningItemId));
@@ -350,10 +350,10 @@ class WorkOrderController extends Controller
         });
 
         if ($blockedItems !== []) {
-            return back()->withErrors(['planning_item_ids' => 'Task aktif sudah ada untuk: '.implode(', ', $blockedItems).'. Item lain tetap diproses.']);
+            return back()->withErrors(['planning_item_ids' => 'Tugas aktif sudah ada untuk: '.implode(', ', $blockedItems).'. Item lain tetap diproses.']);
         }
 
-        return redirect()->route('work-orders.index')->with('status', 'Lapor Temuan berhasil diajukan untuk approval SPV.');
+        return redirect()->route('work-orders.index')->with('status', 'Laporan temuan berhasil diajukan untuk persetujuan SPV.');
     }
 
     /**
@@ -413,11 +413,11 @@ class WorkOrderController extends Controller
                 ->values();
 
             if ($submittedItems->isEmpty() && $submittedCandidates->isNotEmpty()) {
-                abort(422, 'Baseline item belum diisi. Isi baseline sebelum menyetujui task ini.');
+                abort(422, 'Data awal item belum diisi. Isi data awal sebelum menyetujui tugas ini.');
             }
 
             if ($submittedItems->isEmpty()) {
-                abort(422, 'Work order belum memiliki action yang diajukan.');
+                abort(422, 'Perintah kerja belum memiliki aksi yang diajukan.');
             }
 
             $wo->update([
@@ -469,7 +469,7 @@ class WorkOrderController extends Controller
             $this->syncWorkOrderStatusFromItems($wo->refresh());
         });
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Work order berhasil disetujui.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Perintah kerja berhasil disetujui.');
     }
 
     public function reject(Request $request, WorkOrder $wo): RedirectResponse
@@ -483,7 +483,7 @@ class WorkOrderController extends Controller
             $pendingItems = $wo->items->whereIn('status', ['pending_create', 'replace', 'postpone']);
 
             if ($pendingItems->isEmpty()) {
-                abort(422, 'Work order belum memiliki action yang diajukan.');
+                abort(422, 'Perintah kerja belum memiliki aksi yang diajukan.');
             }
 
             $pendingItems->each(fn (WorkOrderItem $item) => $item->update([
@@ -508,7 +508,7 @@ class WorkOrderController extends Controller
             $this->syncWorkOrderStatusFromItems($wo->refresh());
         });
 
-        return redirect()->route('work-orders.index')->with('status', 'Pengajuan task ditolak.');
+        return redirect()->route('work-orders.index')->with('status', 'Pengajuan tugas ditolak.');
     }
 
     public function submitReplace(SubmitReplaceWorkOrderItemRequest $request, WorkOrder $wo, WorkOrderItem $item, FleetNotificationService $notifications): RedirectResponse
@@ -518,11 +518,11 @@ class WorkOrderController extends Controller
         $this->abortIfPlanningIsExcluded($item);
 
         if ($this->unitIsStillBreakdown($wo)) {
-            return back()->withErrors(['action' => 'Unit sedang Breakdown. Input KM baru dan isi part yang diganti sebelum melanjutkan aksi normal.']);
+            return back()->withErrors(['action' => 'Unit sedang rusak. Input KM baru dan isi suku cadang yang diganti sebelum melanjutkan aksi normal.']);
         }
 
         if (! in_array($item->status, ['on_hold', 'blocked', 'overdue', 'rejected'], true)) {
-            return back()->withErrors(['action' => 'Hanya item On Hold, Overdue, Blocked, atau Rejected yang bisa diajukan Replace.']);
+            return back()->withErrors(['action' => 'Hanya item Menunggu, Terlambat, Terhambat, atau Ditolak yang bisa diajukan Penggantian.']);
         }
 
         $assignment = $this->assignmentPayload($request, $wo->site_id);
@@ -548,7 +548,7 @@ class WorkOrderController extends Controller
         $this->syncWorkOrderStatusFromItems($wo->refresh());
         $notifications->taskSubmitted($item->refresh(), 'replace');
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Replace berhasil diajukan untuk approval SPV.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Penggantian berhasil diajukan untuk persetujuan SPV.');
     }
 
     public function submitPostpone(SubmitPostponeWorkOrderItemRequest $request, WorkOrder $wo, WorkOrderItem $item, FleetNotificationService $notifications): RedirectResponse
@@ -559,11 +559,11 @@ class WorkOrderController extends Controller
         $this->abortIfBaselineIsMissing($item);
 
         if ($this->unitIsStillBreakdown($wo)) {
-            return back()->withErrors(['action' => 'Unit sedang Breakdown. Input KM baru dan isi part yang diganti sebelum melanjutkan aksi normal.']);
+            return back()->withErrors(['action' => 'Unit sedang rusak. Input KM baru dan isi suku cadang yang diganti sebelum melanjutkan aksi normal.']);
         }
 
         if (! in_array($item->status, ['on_hold', 'blocked', 'overdue', 'rejected'], true)) {
-            return back()->withErrors(['action' => 'Hanya item On Hold, Overdue, Blocked, atau Rejected yang bisa diajukan Postpone.']);
+            return back()->withErrors(['action' => 'Hanya item Menunggu, Terlambat, Terhambat, atau Ditolak yang bisa diajukan Penundaan.']);
         }
 
         DB::transaction(function () use ($request, $wo, $item): void {
@@ -585,7 +585,7 @@ class WorkOrderController extends Controller
         $this->syncWorkOrderStatusFromItems($wo->refresh());
         $notifications->taskSubmitted($item->refresh(), 'postpone');
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Postpone berhasil diajukan untuk approval SPV.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Penundaan berhasil diajukan untuk persetujuan SPV.');
     }
 
     public function complete(CompleteWorkOrderItemRequest $request, WorkOrder $wo, WorkOrderItem $item, WorkOrderItemCompletionService $completionService): RedirectResponse
@@ -599,7 +599,7 @@ class WorkOrderController extends Controller
         }
 
         if (! in_array($item->status, self::MECHANIC_TASK_ITEM_STATUSES, true)) {
-            return back()->withErrors(['action' => 'Item harus In Progress atau Overdue sebelum bisa diselesaikan.']);
+            return back()->withErrors(['action' => 'Item harus Sedang Dikerjakan atau Terlambat sebelum bisa diselesaikan.']);
         }
 
         $completionService->complete(
@@ -615,7 +615,7 @@ class WorkOrderController extends Controller
             return redirect()->route('mechanic.tasks')->with('status', 'Berhasil disimpan');
         }
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Item work order berhasil diselesaikan.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Item perintah kerja berhasil diselesaikan.');
     }
 
     public function completeWithBaseline(CompleteBaselineWorkOrderItemRequest $request, WorkOrder $wo, WorkOrderItem $item, WorkOrderItemCompletionService $completionService): RedirectResponse
@@ -624,8 +624,8 @@ class WorkOrderController extends Controller
         $this->abortIfItemDoesNotBelongToWorkOrder($wo, $item);
         $this->abortIfPlanningIsExcluded($item);
 
-        abort_unless($item->unitPlanning !== null && ! $item->unitPlanning->isDueEligible(), 422, 'Baseline item ini sudah diisi. Gunakan aksi work order normal.');
-        abort_if($item->status === 'complete', 422, 'Item work order ini sudah selesai.');
+        abort_unless($item->unitPlanning !== null && ! $item->unitPlanning->isDueEligible(), 422, 'Data awal item ini sudah diisi. Gunakan aksi perintah kerja biasa.');
+        abort_if($item->status === 'complete', 422, 'Item perintah kerja ini sudah selesai.');
 
         $completionService->complete(
             $wo,
@@ -638,7 +638,7 @@ class WorkOrderController extends Controller
             CarbonImmutable::parse($request->validated('last_done_date')),
         );
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Baseline historis tersimpan dan item work order berhasil diselesaikan.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Riwayat data awal tersimpan dan item perintah kerja berhasil diselesaikan.');
     }
 
     private function visibleSites(Request $request)
@@ -1029,7 +1029,7 @@ class WorkOrderController extends Controller
                 'key' => 'late',
                 'tone' => 'danger',
                 'label' => $item->status === 'in_progress'
-                    ? 'Overdue'
+                    ? 'Terlambat'
                     : ($due['overdue_days'] !== null
                         ? 'Terlambat '.$due['overdue_days'].' hari'
                         : 'Lewat '.number_format((int) $due['overdue_km'], 0, ',', '.').' KM'),
@@ -1063,7 +1063,7 @@ class WorkOrderController extends Controller
         }
 
         if ($item->status === 'blocked') {
-            return ['key' => 'waiting_part', 'tone' => 'warning', 'label' => 'Menunggu part'];
+            return ['key' => 'waiting_part', 'tone' => 'warning', 'label' => 'Menunggu suku cadang'];
         }
 
         if ($item->status === 'breakdown') {
@@ -1098,7 +1098,7 @@ class WorkOrderController extends Controller
             }
 
             if ($item->action === 'replace') {
-                return ['key' => 'waiting_part', 'tone' => 'warning', 'label' => 'Menunggu part'];
+                return ['key' => 'waiting_part', 'tone' => 'warning', 'label' => 'Menunggu suku cadang'];
             }
 
             return ['key' => 'waiting_mechanic', 'tone' => 'neutral', 'label' => 'Menunggu jadwal mekanik'];
@@ -1398,12 +1398,12 @@ class WorkOrderController extends Controller
     {
         $item->loadMissing('unitPlanning:id,is_excluded,last_done_km,last_done_date,next_due_km,next_due_date');
 
-        abort_if($item->unitPlanning?->is_excluded, 422, 'Planning item ini ditandai Tidak Berlaku untuk unit tersebut.');
+        abort_if($item->unitPlanning?->is_excluded, 422, 'Item perawatan ini ditandai Tidak Berlaku untuk unit tersebut.');
     }
 
     private function abortIfBaselineIsMissing(WorkOrderItem $item): void
     {
-        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Baseline item belum diisi. Isi baseline sebelum memproses task ini.');
+        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Data awal item belum diisi. Isi data awal sebelum memproses tugas ini.');
     }
 
     private function unitIsStillBreakdown(WorkOrder $workOrder): bool

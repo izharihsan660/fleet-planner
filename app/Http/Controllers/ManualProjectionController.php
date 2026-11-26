@@ -63,7 +63,7 @@ class ManualProjectionController extends Controller
             }
 
             if ($item === null) {
-                throw ValidationException::withMessages(['planning_item_id' => 'Item ini sudah memiliki task aktif. Silakan coba kembali.']);
+                throw ValidationException::withMessages(['planning_item_id' => 'Item ini sudah memiliki tugas aktif. Silakan coba kembali.']);
             }
 
             $manual->update(['work_order_item_id' => $item->id]);
@@ -90,7 +90,7 @@ class ManualProjectionController extends Controller
                 if (! in_array($item->status, ['complete', 'cancelled', 'rejected'], true)
                     && ($item->approved_at !== null || $item->status === 'in_progress')) {
                     throw ValidationException::withMessages([
-                        'manual_projection' => 'Task sudah disetujui, selesaikan atau batalkan lewat Work Order',
+                        'manual_projection' => 'Tugas sudah disetujui, selesaikan atau batalkan lewat Perintah Kerja',
                     ]);
                 }
 

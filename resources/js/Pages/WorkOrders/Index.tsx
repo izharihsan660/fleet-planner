@@ -165,7 +165,7 @@ function PreviewCard({ item, mechanics, canCreate }: { item: WorkOrderPreviewIte
 
     const badges: BoardItemBadge[] = [
         ...(item.due ? [{ key: 'due', tone: dueTone[item.due.level], label: item.due.label }] : []),
-        ...(item.approval_status === 'pending_create' ? [{ key: 'waiting_approval', tone: 'info' as const, label: 'Menunggu Approval' }] : []),
+        ...(item.approval_status === 'pending_create' ? [{ key: 'waiting_approval', tone: 'info' as const, label: 'Menunggu Persetujuan' }] : []),
         ...(item.approval_status === 'rejected' ? [{ key: 'rejected', tone: 'rejected' as const, label: 'Ditolak' }] : []),
         ...(item.is_priority ? [{ key: 'priority', tone: 'priority' as const, label: 'Prioritas' }] : []),
     ];
@@ -232,7 +232,7 @@ function BoardItemCard({ item, mechanics, canAssign, canSubmitActions, canCondit
             ...(canResubmitRejected && item.action === 'replace' ? [{ key: 'replace' as const, label: 'Ajukan Ulang Penggantian' }] : []),
             ...(canResubmitRejected && item.action === 'postpone' ? [{ key: 'postpone' as const, label: 'Ajukan Ulang Penundaan' }] : []),
             ...(canSchedule ? [{ key: 'assign' as const, label: item.scheduled_date ? 'Ubah Jadwal' : 'Jadwalkan' }] : []),
-            ...(canMarkWaitingPart && item.status !== 'blocked' ? [{ key: 'blocked' as const, label: 'Tandai Menunggu Part' }] : []),
+            ...(canMarkWaitingPart && item.status !== 'blocked' ? [{ key: 'blocked' as const, label: 'Tandai Menunggu Suku Cadang' }] : []),
         ];
     const [primaryAction, ...secondaryActions] = availableActions;
     const detailHref = route('work-orders.show', item.work_order_id);
@@ -250,7 +250,7 @@ function BoardItemCard({ item, mechanics, canAssign, canSubmitActions, canCondit
                 ))}
                 {secondaryActions.length > 0 && <DropdownMenuSeparator />}
                 <DropdownMenuItem asChild>
-                    <Link href={detailHref}>Detail Perintah Kerja</Link>
+                    <Link href={detailHref}>Rincian Perintah Kerja</Link>
                 </DropdownMenuItem>
                 {item.unit_id !== null && (
                     <DropdownMenuItem asChild>
@@ -264,13 +264,13 @@ function BoardItemCard({ item, mechanics, canAssign, canSubmitActions, canCondit
     return (
         <Card className="gap-0 py-0 shadow-xs transition hover:border-ring/40 hover:shadow-sm">
             <CardContent className="space-y-3 p-4">
-                <ItemHeading itemName={item.item_name} plate={item.unit_plate} subtitle={[`PK #${item.work_order_id}`, item.site_name].filter(Boolean).join(' · ')} menu={menu} />
+                <ItemHeading itemName={item.item_name} plate={item.unit_plate} subtitle={item.site_name ?? ''} menu={menu} />
                 <ItemFacts itemName={item.item_name} dueText={dueSummary(item.due_date, item.due_km)} />
                 <BadgeRow badges={badges} />
                 {item.other_active_items_count > 0 && (
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Layers className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>+{item.other_active_items_count} item lain di unit ini perlu ditindak</span>
+                        <span>Unit ini juga punya {item.other_active_items_count} item lain yang perlu ditindak</span>
                     </p>
                 )}
                 {actionsLocked && (canSubmitNewAction || canResubmitRejected || canMarkWaitingPart || canComplete) && (
@@ -287,9 +287,15 @@ function BoardItemCard({ item, mechanics, canAssign, canSubmitActions, canCondit
                             <span className="truncate">{primaryAction.label}</span>
                         </Button>
                     )}
-                    <Button asChild variant="outline" size="sm" className={cn(!item.baseline_missing && !primaryAction && 'flex-1')}>
-                        <Link href={detailHref}>Detail <ArrowUpRight data-icon="inline-end" /></Link>
-                    </Button>
+                    {!item.baseline_missing && !primaryAction ? (
+                        <Button asChild variant="outline" size="sm" className="flex-1">
+                            <Link href={detailHref}>Rincian <ArrowUpRight data-icon="inline-end" /></Link>
+                        </Button>
+                    ) : (
+                        <Button asChild variant="outline" size="icon-sm" title="Rincian">
+                            <Link href={detailHref} aria-label={`Rincian ${item.unit_plate} - ${item.item_name}`}><ArrowUpRight /></Link>
+                        </Button>
+                    )}
                 </div>
                 {!actionsLocked && (
                     <>
@@ -497,7 +503,7 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
                                     aria-label="Cari unit atau item"
-                                    placeholder="Cari plat atau item, misal: KT 8473 atau Service B"
+                                    placeholder="Cari unit atau item, misal: KT 8473 atau Service B"
                                     maxLength={100}
                                     className="pl-8"
                                 />
@@ -593,7 +599,7 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                                             'w-full shrink-0 scroll-mt-6 rounded-xl border border-t-4 bg-muted/40 outline-none transition duration-500 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:w-auto md:min-w-[280px] md:flex-1',
                                             column.accentClass,
                                             mobileColumn === columnKey ? 'block' : 'hidden md:block',
-                                            highlightedColumn === columnKey && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
+                                            highlightedColumn === columnKey && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
                                         )}
                                     >
                                         <header className="flex items-baseline gap-2 px-4 pb-3 pt-4">
