@@ -538,6 +538,33 @@ class InspectionInputTest extends TestCase
         ])->assertSessionHasErrors('unit_id');
     }
 
+    public function test_cancelling_km_input_keeps_date_due_task_when_km_baseline_is_incomplete(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $planningItem = PlanningItem::query()->create(['name' => 'Kalibrasi', 'interval_km' => 10000, 'interval_days' => 90]);
+        $planning = UnitPlanning::query()->updateOrCreate(
+            ['unit_id' => $unit->id, 'planning_item_id' => $planningItem->id],
+            ['last_done_km' => 0, 'last_done_date' => today()->subDays(88)->toDateString(), 'next_due_km' => null, 'next_due_date' => today()->addDays(2)->toDateString()],
+        );
+        $workOrder = WorkOrder::query()->create(['unit_id' => $unit->id, 'site_id' => $site->id, 'trigger_type' => 'normal', 'status' => 'open']);
+        $item = WorkOrderItem::query()->create(['work_order_id' => $workOrder->id, 'unit_planning_id' => $planning->id, 'planning_item_id' => $planningItem->id, 'status' => 'on_hold']);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+        ])->assertSessionHasNoErrors();
+
+        // Pembersihan tugas usang berjalan saat input KM dibatalkan.
+        $todayLog = InspectionLog::query()->where('unit_id', $unit->id)->firstOrFail();
+        $this->actingAs($mechanic)->delete(route('inspections.cancel-today', $todayLog))->assertRedirect();
+
+        $this->assertModelExists($item);
+        $this->assertSame('on_hold', $item->refresh()->status);
+    }
+
     private function unitPayload(int $siteId, int $currentOdo = 0, bool $hasOdometerReading = true): array
     {
         return [

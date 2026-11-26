@@ -1129,9 +1129,11 @@ class WorkOrderController extends Controller
         $thresholds = $this->maintenanceThresholds();
         $pageName = $zone.'_page';
 
+        // KM tidak lengkap tidak menyembunyikan item: tanggal jatuh tempo
+        // tetap dipakai sebagai acuan Ancang-ancang dan Mendatang.
         $items = UnitPlanning::query()
             ->applicable()
-            ->withBaseline()
+            ->dueEligible()
             ->with(['unit.site', 'planningItem'])
             ->join('units', 'units.id', '=', 'unit_plannings.unit_id')
             ->select('unit_plannings.*')
@@ -1159,7 +1161,7 @@ class WorkOrderController extends Controller
                 'unit_plate' => $planning->unit->current_plate,
                 'site_name' => $planning->unit->site?->name,
                 'planning_item_name' => $planning->planningItem->name,
-                'next_due_km' => $planning->next_due_km,
+                'next_due_km' => $planning->isDueByKm() ? $planning->next_due_km : null,
                 'next_due_date' => $planning->next_due_date?->toDateString(),
                 'due' => $this->dueMeta($planning->unit, $planning, $thresholds),
                 'approval_status' => $this->previewApprovalStatus($planning),
@@ -1243,8 +1245,10 @@ class WorkOrderController extends Controller
             ->where(fn ($date) => $date
                 ->whereNotNull('unit_plannings.next_due_date')
                 ->whereDate('unit_plannings.next_due_date', '<=', $cutoffDate))
+            // Acuan KM hanya dipakai kalau data awal KM-nya sah (> 0).
             ->orWhere(fn ($odo) => $odo
                 ->whereNotNull('unit_plannings.next_due_km')
+                ->where('unit_plannings.last_done_km', '>', 0)
                 ->whereRaw('units.current_odo >= unit_plannings.next_due_km - ?', [$km]));
     }
 
