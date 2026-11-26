@@ -20,11 +20,6 @@ class CompletionBackdatePolicy
 
     public const DEFAULT_MAX_DAYS = 90;
 
-    /**
-     * Koreksi tanggal selesai oleh Superadmin memerlukan alasan rinci.
-     */
-    public const EXTENDED_NOTE_MIN_LENGTH = 30;
-
     public function selfServiceDays(): int
     {
         return $this->threshold(self::SELF_SERVICE_DAYS_KEY, self::DEFAULT_SELF_SERVICE_DAYS);
@@ -48,14 +43,13 @@ class CompletionBackdatePolicy
     /**
      * Dipakai frontend untuk menandai form sebelum request dikirim.
      *
-     * @return array{self_service_days: int, max_days: int, extended_note_min_length: int}
+     * @return array{self_service_days: int, max_days: int}
      */
     public function toArray(): array
     {
         return [
             'self_service_days' => $this->selfServiceDays(),
             'max_days' => $this->maxDays(),
-            'extended_note_min_length' => self::EXTENDED_NOTE_MIN_LENGTH,
         ];
     }
 

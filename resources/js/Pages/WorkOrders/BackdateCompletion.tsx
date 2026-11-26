@@ -86,10 +86,9 @@ export default function BackdateCompletion({ workOrder, item, backdateThresholds
 
                                 <div>
                                     <label htmlFor="notes" className="mb-1 block text-sm font-medium text-foreground">
-                                        Alasan koreksi (minimal {backdateThresholds.extended_note_min_length} karakter)
+                                        Alasan koreksi
                                     </label>
                                     <Textarea id="notes" className="w-full" rows={4} value={data.notes} onChange={(event) => setData('notes', event.target.value)} />
-                                    <p className="mt-1 text-xs text-muted-foreground">{data.notes.trim().length} karakter</p>
                                     <InputError message={errors.notes} className="mt-1" />
                                 </div>
 

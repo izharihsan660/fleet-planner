@@ -477,7 +477,6 @@ export interface ReportSummary {
 export interface BackdateThresholds {
     self_service_days: number;
     max_days: number;
-    extended_note_min_length: number;
 }
 
 export interface UnitHistoryItem {

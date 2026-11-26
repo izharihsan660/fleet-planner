@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Enums\UserRole;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
-use App\Services\CompletionBackdatePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,7 +41,7 @@ class BackdateWorkOrderItemRequest extends FormRequest
         return [
             'completed_odo' => ['required', 'integer', 'min:'.$minimumOdometer],
             'completed_date' => ['required', 'date', 'before_or_equal:today'],
-            'notes' => ['required', 'string', 'min:'.CompletionBackdatePolicy::EXTENDED_NOTE_MIN_LENGTH],
+            'notes' => ['required', 'string', 'max:1000'],
         ];
     }
 
@@ -53,7 +52,6 @@ class BackdateWorkOrderItemRequest extends FormRequest
     {
         return [
             'notes.required' => 'Alasan koreksi wajib diisi.',
-            'notes.min' => 'Alasan koreksi harus rinci, minimal :min karakter.',
         ];
     }
 

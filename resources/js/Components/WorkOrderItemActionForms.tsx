@@ -13,7 +13,6 @@ import { daysBetween, useServerToday } from '@/lib/serverDate';
 export const DEFAULT_BACKDATE_THRESHOLDS: BackdateThresholds = {
     self_service_days: 30,
     max_days: 90,
-    extended_note_min_length: 30,
 };
 
 /**
