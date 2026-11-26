@@ -5,7 +5,8 @@ import { Card, CardContent } from '@/Components/ui/card';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Battery, CalendarDays, CheckCircle2, CircleCheckBig, Disc3, Droplet, Gauge, Hammer, Wrench } from 'lucide-react';
+import { maintenanceItemIcon } from '@/lib/maintenanceItemIcon';
+import { CalendarDays, CheckCircle2, CircleCheckBig, Gauge } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 type MechanicTask = {
@@ -24,28 +25,6 @@ type FlashProps = {
         status?: string | null;
     };
 };
-
-function itemIcon(itemName: string) {
-    const normalizedName = itemName.toLowerCase();
-
-    if (normalizedName.includes('ban') || normalizedName.includes('tire')) {
-        return Disc3;
-    }
-
-    if (normalizedName.includes('accu') || normalizedName.includes('battery') || normalizedName.includes('aki')) {
-        return Battery;
-    }
-
-    if (normalizedName.includes('oli') || normalizedName.includes('oil')) {
-        return Droplet;
-    }
-
-    if (normalizedName.includes('greasing') || normalizedName.includes('gemuk')) {
-        return Hammer;
-    }
-
-    return Wrench;
-}
 
 function SuccessNotice({ show }: { show: boolean }) {
     if (!show) {
@@ -115,7 +94,7 @@ export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
                     )}
 
                     {tasks.map((task) => {
-                        const Icon = itemIcon(task.item_name);
+                        const Icon = maintenanceItemIcon(task.item_name);
 
                         return (
                             <Card key={task.id} className="rounded-3xl border-2 shadow-sm">

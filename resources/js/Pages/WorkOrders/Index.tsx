@@ -6,28 +6,36 @@ import StatusBadge from '@/Components/StatusBadge';
 import UnitFilterCombobox from '@/Components/UnitFilterCombobox';
 import { BlockedItemForm, CompleteItemForm, PostponeForm, ReplaceForm } from '@/Components/WorkOrderItemActionForms';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Card, CardContent } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { maintenanceItemIcon } from '@/lib/maintenanceItemIcon';
 import { cn } from '@/lib/utils';
-import { PageProps, PaginatedCollection, PlanningItem, Site, Unit, User, WorkOrderBoardItem, WorkOrderPreviewItem } from '@/types';
+import { BoardItemBadge, PageProps, PaginatedCollection, PlanningItem, Site, Unit, User, WorkOrderBoardItem, WorkOrderPreviewItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ClipboardList, Inbox, Search } from 'lucide-react';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, CalendarClock, ClipboardList, Ellipsis, Inbox, Layers, Search } from 'lucide-react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 
 interface ResourceCollection<T> {
     data: T[];
 }
 
+/**
+ * Warna aksen kolom mengikuti tone StatusBadge (lihat docs/UI-UX-Reference.md §9.2).
+ * Merah sengaja tidak dipakai: merah khusus untuk badge Terlambat.
+ */
 const columns = [
-    { key: 'upcoming', label: 'Akan Datang' },
-    { key: 'preparation', label: 'Ancang-ancang' },
-    { key: 'open', label: 'Menunggu' },
-    { key: 'in_progress', label: 'Sedang Dikerjakan' },
-    { key: 'complete', label: 'Selesai' },
+    { key: 'upcoming', label: 'Akan Datang', accentClass: 'border-t-slate-400 dark:border-t-slate-500', dotClass: 'bg-slate-400' },
+    { key: 'preparation', label: 'Ancang-ancang', accentClass: 'border-t-amber-400 dark:border-t-amber-500', dotClass: 'bg-amber-400' },
+    { key: 'open', label: 'Menunggu', accentClass: 'border-t-sky-500', dotClass: 'bg-sky-500' },
+    { key: 'in_progress', label: 'Sedang Dikerjakan', accentClass: 'border-t-brand', dotClass: 'bg-brand' },
+    { key: 'complete', label: 'Selesai', accentClass: 'border-t-emerald-500', dotClass: 'bg-emerald-500' },
 ] as const;
+
+const MAX_VISIBLE_BADGES = 3;
 
 type ColumnKey = (typeof columns)[number]['key'];
 
@@ -106,6 +114,65 @@ function filterValue(value: string): string {
     return value === 'all' ? '' : value;
 }
 
+function formatKm(value: number | null): string | null {
+    return value === null ? null : `${value.toLocaleString('id-ID')} KM`;
+}
+
+function dueSummary(dueDate: string | null, dueKm: number | null): string {
+    const parts = [dueDate, formatKm(dueKm)].filter(Boolean);
+
+    return parts.length > 0 ? `Due ${parts.join(' · ')}` : 'Due belum dihitung';
+}
+
+function CardHeading({ itemName, plate, workOrderLabel, siteName, menu }: { itemName: string; plate: string; workOrderLabel?: string; siteName: string | null; menu?: ReactNode }) {
+    const Icon = maintenanceItemIcon(itemName);
+
+    return (
+        <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true">
+                <Icon className="size-[18px]" />
+            </span>
+            <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold leading-tight text-foreground" title={plate}>{plate}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{[workOrderLabel, siteName].filter(Boolean).join(' · ') || '-'}</p>
+            </div>
+            {menu}
+        </div>
+    );
+}
+
+function CardFacts({ itemName, dueText }: { itemName: string; dueText: string }) {
+    return (
+        <div className="space-y-1.5 text-sm">
+            <p className="font-medium text-foreground">{itemName}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{dueText}</span>
+            </p>
+        </div>
+    );
+}
+
+function BadgeRow({ badges }: { badges: BoardItemBadge[] }) {
+    if (badges.length === 0) {
+        return null;
+    }
+
+    const visibleBadges = badges.slice(0, MAX_VISIBLE_BADGES);
+    const hiddenBadges = badges.slice(MAX_VISIBLE_BADGES);
+
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {visibleBadges.map((badge) => <StatusBadge key={badge.key} tone={badge.tone} className="h-auto max-w-full whitespace-normal text-left">{badge.label}</StatusBadge>)}
+            {hiddenBadges.length > 0 && (
+                <StatusBadge tone="neutral" className="cursor-help">
+                    <span title={hiddenBadges.map((badge) => badge.label).join(', ')}>+{hiddenBadges.length}</span>
+                </StatusBadge>
+            )}
+        </div>
+    );
+}
+
 function AssignMechanicForm({ item, mechanics, onCancel }: { item: WorkOrderBoardItem; mechanics: User[]; onCancel: () => void }) {
     const form = useForm({
         assigned_mechanic_id: item.assigned_mechanic_id?.toString() ?? '',
@@ -156,26 +223,22 @@ function PreviewCard({ item, mechanics, canCreate }: { item: WorkOrderPreviewIte
     const siteMechanics = mechanics.filter((mechanic) => mechanic.site_id === item.site_id);
     const createTask = () => form.post(route('unit-plannings.create-work-order', item.id), { preserveScroll: true, onSuccess: () => { form.reset(); setShowForm(false); }, onFinish: () => setShowConfirm(false) });
 
+    const badges: BoardItemBadge[] = [
+        ...(item.due ? [{ key: 'due', tone: dueTone[item.due.level], label: item.due.label }] : []),
+        ...(item.approval_status === 'pending_create' ? [{ key: 'waiting_approval', tone: 'info' as const, label: 'Menunggu Approval' }] : []),
+        ...(item.approval_status === 'rejected' ? [{ key: 'rejected', tone: 'rejected' as const, label: 'Ditolak' }] : []),
+        ...(item.is_priority ? [{ key: 'priority', tone: 'priority' as const, label: 'Prioritas' }] : []),
+    ];
+
     return (
-        <Card className="gap-3 shadow-xs">
-            <CardContent className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <p className="font-semibold text-foreground">{item.unit_plate}</p>
-                        <p className="text-sm text-muted-foreground">{item.site_name}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                        {item.is_priority && <StatusBadge tone="priority">Prioritas</StatusBadge>}
-                        {item.due && <StatusBadge tone={dueTone[item.due.level]}>{item.due.label}</StatusBadge>}
-                    </div>
-                </div>
-                <div>
-                    <p className="text-sm font-medium text-foreground">{item.planning_item_name}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">Jatuh Tempo: {item.next_due_date ?? '-'} · KM {item.next_due_km?.toLocaleString('id-ID') ?? '-'}</p>
-                </div>
-                {item.approval_status === 'pending_create' && <StatusBadge tone="info">Menunggu Approval</StatusBadge>}
-                {item.approval_status === 'rejected' && <StatusBadge tone="rejected">Ditolak</StatusBadge>}
-                {canCreate && item.approval_status !== 'pending_create' && <PrimaryButton type="button" className="w-full text-xs normal-case" onClick={() => setShowForm(!showForm)}>Buat Tugas Sekarang</PrimaryButton>}
+        <Card className="gap-0 py-0 shadow-xs">
+            <CardContent className="space-y-3 p-4">
+                <CardHeading itemName={item.planning_item_name} plate={item.unit_plate} siteName={item.site_name} />
+                <CardFacts itemName={item.planning_item_name} dueText={dueSummary(item.next_due_date, item.next_due_km)} />
+                <BadgeRow badges={badges} />
+                {canCreate && item.approval_status !== 'pending_create' && !showForm && (
+                    <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => setShowForm(true)}>Buat Tugas Sekarang</Button>
+                )}
                 {showForm && (
                     <form onSubmit={(event) => { event.preventDefault(); setShowConfirm(true); }} className="space-y-3 rounded-lg border bg-muted/40 p-3">
                         <select required value={form.data.assigned_mechanic_id} onChange={(event) => form.setData('assigned_mechanic_id', event.target.value)} className="w-full rounded-lg border-border bg-background p-2 text-sm shadow-xs focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring">
@@ -211,43 +274,87 @@ function BoardItemCard({ item, mechanics, canAssign, canSubmitActions, canCondit
     const canComplete = canCondition && !item.baseline_missing && item.phase === 'in_progress';
     const canSchedule = canAssign && item.can_schedule;
 
-    return (
-        <Card className="gap-3 shadow-xs transition hover:border-ring/40 hover:shadow-sm">
-            <CardContent className="space-y-3">
-                <Link href={route('work-orders.show', item.work_order_id)} className="block">
-                    <p className="truncate whitespace-nowrap text-lg font-semibold text-foreground">{item.unit_plate}</p>
-                    {item.site_name && <p className="text-xs text-muted-foreground">{item.site_name}</p>}
-                    <p className="mt-2 text-sm font-medium text-foreground">{item.item_name}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">Jatuh Tempo: {item.due_date ?? '-'} · KM {item.due_km?.toLocaleString('id-ID') ?? '-'}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        {item.is_priority && <StatusBadge tone="priority">Prioritas</StatusBadge>}
-                        {item.badges.map((badge) => <StatusBadge key={badge.key} tone={badge.tone}>{badge.label}</StatusBadge>)}
-                    </div>
-                </Link>
-                {item.other_active_items_count > 0 && (
-                    <p className="text-xs text-muted-foreground">Unit ini juga punya {item.other_active_items_count} item lain yang perlu ditindak</p>
+    const badges: BoardItemBadge[] = [
+        ...item.badges,
+        ...(item.is_priority ? [{ key: 'priority', tone: 'priority' as const, label: 'Prioritas' }] : []),
+    ];
+
+    /**
+     * Satu aksi utama per kartu, dipilih menurut urutan tahap kerja. Aksi lain
+     * yang sah untuk item ini dipindah ke menu ⋯ supaya kartu tidak penuh tombol.
+     */
+    type CardAction = { key: ItemFormType; label: string };
+    const availableActions: CardAction[] = actionsLocked || item.baseline_missing
+        ? []
+        : [
+            ...(canComplete ? [{ key: 'complete' as const, label: 'Selesaikan' }] : []),
+            ...(canSubmitNewAction ? [{ key: 'replace' as const, label: 'Ajukan Penggantian' }, { key: 'postpone' as const, label: 'Ajukan Penundaan' }] : []),
+            ...(canResubmitRejected && item.action === 'replace' ? [{ key: 'replace' as const, label: 'Ajukan Ulang Penggantian' }] : []),
+            ...(canResubmitRejected && item.action === 'postpone' ? [{ key: 'postpone' as const, label: 'Ajukan Ulang Penundaan' }] : []),
+            ...(canSchedule ? [{ key: 'assign' as const, label: item.scheduled_date ? 'Ubah Jadwal' : 'Jadwalkan' }] : []),
+            ...(canMarkWaitingPart && item.status !== 'blocked' ? [{ key: 'blocked' as const, label: 'Tandai Menunggu Part' }] : []),
+        ];
+    const [primaryAction, ...secondaryActions] = availableActions;
+    const detailHref = route('work-orders.show', item.work_order_id);
+
+    const menu = (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" className="-mr-1 -mt-1 shrink-0 text-muted-foreground" aria-label={`Aksi lain untuk ${item.unit_plate} - ${item.item_name}`}>
+                    <Ellipsis />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+                {secondaryActions.map((action) => (
+                    <DropdownMenuItem key={action.key + action.label} onSelect={() => toggleForm(action.key)}>{action.label}</DropdownMenuItem>
+                ))}
+                {secondaryActions.length > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuItem asChild>
+                    <Link href={detailHref}>Detail Perintah Kerja</Link>
+                </DropdownMenuItem>
+                {item.unit_id !== null && (
+                    <DropdownMenuItem asChild>
+                        <Link href={route('units.history', item.unit_id)}>Riwayat Unit</Link>
+                    </DropdownMenuItem>
                 )}
-                {item.baseline_missing && (
-                    <Button asChild variant="secondary" className="w-full text-xs normal-case">
-                        <Link href={route('work-orders.show', item.work_order_id)}>Isi data awal →</Link>
-                    </Button>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
+    return (
+        <Card className="gap-0 py-0 shadow-xs transition hover:border-ring/40 hover:shadow-sm">
+            <CardContent className="space-y-3 p-4">
+                <CardHeading itemName={item.item_name} plate={item.unit_plate} workOrderLabel={`PK #${item.work_order_id}`} siteName={item.site_name} menu={menu} />
+                <CardFacts itemName={item.item_name} dueText={dueSummary(item.due_date, item.due_km)} />
+                <BadgeRow badges={badges} />
+                {item.other_active_items_count > 0 && (
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Layers className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>+{item.other_active_items_count} item lain di unit ini perlu ditindak</span>
+                    </p>
                 )}
                 {actionsLocked && (canSubmitNewAction || canResubmitRejected || canMarkWaitingPart || canComplete) && (
                     <p className="text-xs font-medium text-destructive">{lockedMessage}</p>
                 )}
+                <div className="flex items-center gap-2 border-t pt-3">
+                    {item.baseline_missing && (
+                        <Button asChild variant="secondary" size="sm" className="min-w-0 flex-1">
+                            <Link href={detailHref}><span className="truncate">Isi data awal</span></Link>
+                        </Button>
+                    )}
+                    {!item.baseline_missing && primaryAction && (
+                        <Button type="button" variant={primaryAction.key === 'complete' ? 'default' : 'secondary'} size="sm" className="min-w-0 flex-1" onClick={() => toggleForm(primaryAction.key)} title={primaryAction.label}>
+                            <span className="truncate">{primaryAction.label}</span>
+                        </Button>
+                    )}
+                    <Button asChild variant="outline" size="sm" className={cn(!item.baseline_missing && !primaryAction && 'flex-1')}>
+                        <Link href={detailHref}>Detail <ArrowUpRight data-icon="inline-end" /></Link>
+                    </Button>
+                </div>
                 {!actionsLocked && (
                     <>
-                        <div className="flex flex-wrap gap-2">
-                            {canSubmitNewAction && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('replace')}>Ajukan Penggantian</SecondaryButton>}
-                            {canSubmitNewAction && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('postpone')}>Ajukan Penundaan</SecondaryButton>}
-                            {canResubmitRejected && item.action === 'replace' && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('replace')}>Ajukan Ulang Penggantian</SecondaryButton>}
-                            {canResubmitRejected && item.action === 'postpone' && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('postpone')}>Ajukan Ulang Penundaan</SecondaryButton>}
-                            {canMarkWaitingPart && item.status !== 'blocked' && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('blocked')}>Terhambat</SecondaryButton>}
-                            {canSchedule && <SecondaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('assign')}>{item.scheduled_date ? 'Ubah Jadwal' : 'Jadwalkan'}</SecondaryButton>}
-                            {canComplete && <PrimaryButton type="button" className="flex-1 text-xs normal-case" onClick={() => toggleForm('complete')}>Selesaikan</PrimaryButton>}
-                        </div>
-                        {isOpenForm('replace') && <ReplaceForm workOrderId={item.work_order_id} itemId={item.id} itemName={item.item_name} defaultReason={item.reason} mechanics={mechanics.filter((mechanic) => mechanic.site_id === item.site_id)} assignedMechanicId={item.assigned_mechanic_id} scheduledDate={item.scheduled_date} onCancel={closeForm} />}
-                        {isOpenForm('postpone') && <PostponeForm workOrderId={item.work_order_id} itemId={item.id} itemName={item.item_name} defaultReason={item.reason} defaultDueKm={item.new_due_km ?? item.due_km} defaultDueDate={item.new_due_date ?? item.due_date} onCancel={closeForm} />}
+                        {isOpenForm('replace') && <ReplaceForm workOrderId={item.work_order_id} itemId={item.id} itemName={item.item_name} defaultReason={item.reason} mechanics={mechanics.filter((mechanic) => mechanic.site_id === item.site_id)} assignedMechanicId={item.assigned_mechanic_id} scheduledDate={item.scheduled_date} stacked onCancel={closeForm} />}
+                        {isOpenForm('postpone') && <PostponeForm workOrderId={item.work_order_id} itemId={item.id} itemName={item.item_name} defaultReason={item.reason} defaultDueKm={item.new_due_km ?? item.due_km} defaultDueDate={item.new_due_date ?? item.due_date} stacked onCancel={closeForm} />}
                         {isOpenForm('blocked') && <BlockedItemForm itemId={item.id} itemName={item.item_name} onCancel={closeForm} />}
                         {isOpenForm('complete') && <CompleteItemForm workOrderId={item.work_order_id} itemId={item.id} itemName={item.item_name} currentOdo={item.unit_current_odo} stacked onCancel={closeForm} onSuccess={closeForm} />}
                         {isOpenForm('assign') && <AssignMechanicForm item={item} mechanics={mechanics.filter((mechanic) => mechanic.site_id === item.site_id)} onCancel={closeForm} />}
@@ -289,6 +396,8 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
     const [sortBy, setSortBy] = useState<'priority' | 'due_date' | 'due_km'>(filters.sort_by ?? 'priority');
     const [activeForm, setActiveForm] = useState<{ itemId: number; type: ItemFormType } | null>(null);
     const [highlightedColumn, setHighlightedColumn] = useState<ColumnKey | null>(null);
+    const [mobileColumn, setMobileColumn] = useState<ColumnKey>('open');
+    const mobileColumnPicker = useRef<HTMLDivElement | null>(null);
 
     const isLoadingMore = useRef(false);
     const columnRefs = useRef<Partial<Record<ColumnKey, HTMLElement | null>>>({});
@@ -305,6 +414,16 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
 
         setVisibleColumns(boardColumns);
     }, [boardColumns]);
+
+    useEffect(() => {
+        const picker = mobileColumnPicker.current;
+        const selectedChip = picker?.querySelector<HTMLElement>('[aria-pressed="true"]');
+
+        // Geser horizontal saja; scrollIntoView ikut menggulir halaman secara vertikal.
+        if (picker && selectedChip) {
+            picker.scrollLeft = selectedChip.offsetLeft - (picker.clientWidth - selectedChip.offsetWidth) / 2;
+        }
+    }, [mobileColumn]);
 
     useEffect(() => () => {
         if (highlightTimer.current !== null) {
@@ -323,6 +442,7 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
             window.clearTimeout(highlightTimer.current);
         }
 
+        setMobileColumn(column);
         setHighlightedColumn(column);
         element.focus({ preventScroll: true });
         element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -401,10 +521,10 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
         <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Perintah Kerja (PK)</h2>}>
             <Head title="Perintah Kerja (PK)" />
             <div className="py-10">
-                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-[1600px] space-y-6 sm:px-6 lg:px-8">
                     <Card>
                         <CardContent>
-                            <form onSubmit={filter} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                            <form onSubmit={filter} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
                                 <div className="relative md:col-span-2 xl:col-span-4">
                                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
@@ -418,14 +538,14 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                                     />
                                 </div>
                                 <Select value={selectValue(siteId)} onValueChange={(value) => setSiteId(filterValue(value))}>
-                                    <SelectTrigger><SelectValue placeholder="Semua Lokasi" /></SelectTrigger>
+                                    <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Semua Lokasi" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Lokasi</SelectItem>
                                         {sites.data.map((site) => <SelectItem key={site.id} value={site.id.toString()}>{site.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                                 <Select value={selectValue(status)} onValueChange={(value) => setStatus(filterValue(value))}>
-                                    <SelectTrigger><SelectValue placeholder="Semua Status" /></SelectTrigger>
+                                    <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Semua Status" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Status</SelectItem>
                                         {columns.filter((column) => !['upcoming', 'preparation'].includes(column.key)).map((column) => <SelectItem key={column.key} value={column.key}>{column.label}</SelectItem>)}
@@ -434,14 +554,14 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                                 <UnitFilterCombobox units={units.data} value={unitId} onChange={setUnitId} />
                                 <MaintenanceItemFilter items={planningItems} selectedIds={planningItemIds} onChange={setPlanningItemIds} />
                                 <Select value={selectValue(assigneeId)} onValueChange={(value) => setAssigneeId(filterValue(value))}>
-                                    <SelectTrigger><SelectValue placeholder="Semua Petugas" /></SelectTrigger>
+                                    <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Semua Petugas" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Semua Petugas</SelectItem>
                                         {mechanics.map((mechanic) => <SelectItem key={mechanic.id} value={mechanic.id.toString()}>{mechanic.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                                 <Select value={sortBy} onValueChange={(value) => setSortBy(value as 'priority' | 'due_date' | 'due_km')}>
-                                    <SelectTrigger><SelectValue placeholder="Urutkan berdasarkan" /></SelectTrigger>
+                                    <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Urutkan berdasarkan" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="priority">Prioritas (PM Check/Service A/Service B dulu)</SelectItem>
                                         <SelectItem value="due_date">Tanggal Jatuh Tempo terdekat</SelectItem>
@@ -457,32 +577,59 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                         </CardContent>
                     </Card>
 
-                    <div className="grid gap-5 lg:grid-cols-3 xl:grid-cols-5">
-                        {columns.map((column) => {
-                            const columnKey = column.key as ColumnKey;
-                            const columnData = visibleColumns[columnKey];
-                            const count = columnData.meta.total;
-                            const hasMore = columnData.meta.current_page < columnData.meta.last_page;
+                    <div ref={mobileColumnPicker} className="relative -mx-4 overflow-x-auto px-4 md:hidden" role="group" aria-label="Pilih kolom Perintah Kerja">
+                        <div className="flex w-max gap-2 pb-1">
+                            {columns.map((column) => {
+                                const isSelected = mobileColumn === column.key;
 
-                            return (
-                                <section
-                                    key={column.key}
-                                    ref={(element) => {
-                                        columnRefs.current[columnKey] = element;
-                                    }}
-                                    tabIndex={-1}
-                                    aria-labelledby={`work-order-column-${column.key}`}
-                                    className={cn(
-                                        'scroll-mt-6 rounded-xl outline-none transition duration-500 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                                        highlightedColumn === columnKey && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
-                                    )}
-                                >
-                                    <Card className="h-full bg-muted/30">
-                                        <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-                                            <CardTitle id={`work-order-column-${column.key}`} className="text-base">{column.label} — {count.toLocaleString('id-ID')}</CardTitle>
-                                            <StatusBadge tone="neutral">{count}</StatusBadge>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
+                                return (
+                                    <button
+                                        key={column.key}
+                                        type="button"
+                                        aria-pressed={isSelected}
+                                        onClick={() => setMobileColumn(column.key)}
+                                        className={cn(
+                                            'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                            isSelected ? 'border-foreground bg-foreground text-background' : 'bg-background text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        <span className={cn('size-2 rounded-full', column.dotClass)} aria-hidden="true" />
+                                        {column.label}
+                                        <span className={cn('tabular-nums', isSelected ? 'text-background/70' : 'text-muted-foreground')}>{visibleColumns[column.key].meta.total.toLocaleString('id-ID')}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+                        <div className="flex items-start gap-4">
+                            {columns.map((column) => {
+                                const columnKey = column.key as ColumnKey;
+                                const columnData = visibleColumns[columnKey];
+                                const count = columnData.meta.total;
+                                const hasMore = columnData.meta.current_page < columnData.meta.last_page;
+
+                                return (
+                                    <section
+                                        key={column.key}
+                                        ref={(element) => {
+                                            columnRefs.current[columnKey] = element;
+                                        }}
+                                        tabIndex={-1}
+                                        aria-labelledby={`work-order-column-${column.key}`}
+                                        className={cn(
+                                            'w-full shrink-0 scroll-mt-6 rounded-xl border border-t-4 bg-muted/40 outline-none transition duration-500 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:w-auto md:min-w-[280px] md:flex-1',
+                                            column.accentClass,
+                                            mobileColumn === columnKey ? 'block' : 'hidden md:block',
+                                            highlightedColumn === columnKey && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
+                                        )}
+                                    >
+                                        <header className="flex items-baseline gap-2 px-4 pb-3 pt-4">
+                                            <h3 id={`work-order-column-${column.key}`} className="text-base font-semibold text-foreground">{column.label}</h3>
+                                            <span className="text-sm tabular-nums text-muted-foreground">({count.toLocaleString('id-ID')})</span>
+                                        </header>
+                                        <div className="space-y-3 px-3 pb-3">
                                             {column.key === 'upcoming' && (columnData.data as WorkOrderPreviewItem[]).map((item) => <PreviewCard key={item.id} item={item} mechanics={mechanics} canCreate={canCreateUpcomingTask} />)}
                                             {column.key === 'preparation' && (columnData.data as WorkOrderPreviewItem[]).map((item) => <PreviewCard key={item.id} item={item} mechanics={mechanics} canCreate={canCreateUpcomingTask} />)}
                                             {!['upcoming', 'preparation'].includes(column.key) && (columnData.data as WorkOrderBoardItem[]).map((item) => <BoardItemCard key={item.id} item={item} mechanics={mechanics} canAssign={canAssignMechanic} canSubmitActions={canSubmitItemActions} canCondition={canConditionItems} activeForm={activeForm} setActiveForm={setActiveForm} />)}
@@ -493,11 +640,11 @@ export default function Index({ boardColumns, sites, units, mechanics, planningI
                                                     Muat Lebih Banyak
                                                 </Button>
                                             )}
-                                        </CardContent>
-                                    </Card>
-                                </section>
-                            );
-                        })}
+                                        </div>
+                                    </section>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             </div>
