@@ -301,6 +301,8 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
     const confirmSubmit = () => {
         form.post(route('work-list.store'), {
             preserveScroll: true,
+            // Tutup dialog supaya pesan validasi per lokasi di panel terlihat.
+            onError: () => setShowConfirm(false),
             onSuccess: () => {
                 setSelectedIds([]);
                 setSiteActions({});

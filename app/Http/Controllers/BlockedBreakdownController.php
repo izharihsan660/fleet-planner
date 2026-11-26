@@ -109,7 +109,7 @@ class BlockedBreakdownController extends Controller
         if (! $request->isReplaced()) {
             $this->releaseWithoutReplacement($unit, $unitPlanning, $workOrderProgressService);
 
-            return back()->with('status', 'Item dicatat tidak diganti dan kembali Menunggu sesuai jatuh temponya.');
+            return back()->with('status', 'Item dicatat tidak diganti. Jatuh temponya tetap.');
         }
 
         $unitPlanning->load(['planningItem', 'unit']);
@@ -161,16 +161,21 @@ class BlockedBreakdownController extends Controller
             ->where('status', 'breakdown')
             ->pluck('work_order_id');
 
+        // Sama dengan menyelesaikan Terhambat: item yang sudah disetujui dan
+        // dijadwalkan kembali ke Sedang Dikerjakan supaya tetap ada di Tugas
+        // Saya mekanik; selain itu kembali Menunggu.
         WorkOrderItem::query()
+            ->with('workOrder:id,assigned_mechanic_id')
             ->whereIn('work_order_id', $affectedWorkOrderIds)
             ->where('unit_planning_id', $unitPlanning->id)
             ->where('status', 'breakdown')
-            ->update([
-                'status' => 'on_hold',
+            ->get()
+            ->each(fn (WorkOrderItem $item) => $item->update([
+                'status' => $item->approved_at !== null && $item->isScheduled() ? 'in_progress' : 'on_hold',
                 'action' => null,
                 'reason' => 'Diperiksa setelah unit rusak: tidak perlu diganti.',
                 'freeze_end' => now(),
-            ]);
+            ]));
 
         $unitPlanning->update(['freeze_start' => null]);
 

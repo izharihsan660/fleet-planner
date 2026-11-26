@@ -263,6 +263,27 @@ class BlockedBreakdownTest extends TestCase
         CarbonImmutable::setTestNow();
     }
 
+    public function test_not_replaced_scheduled_item_returns_to_in_progress(): void
+    {
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->workOrder->update(['assigned_mechanic_id' => $mechanic->id]);
+        $item->update([
+            'status' => 'breakdown',
+            'action' => 'breakdown',
+            'freeze_start' => now(),
+            'scheduled_date' => today()->addDay()->toDateString(),
+            'approved_at' => now(),
+        ]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
+            'unit_planning_id' => $planning->id,
+            'replaced' => false,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('in_progress', $item->refresh()->status);
+    }
+
     public function test_breakdown_inspection_rejects_km_below_previous_replacement(): void
     {
         [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
