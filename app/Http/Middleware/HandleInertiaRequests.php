@@ -36,6 +36,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->only('id', 'name', 'email', 'email_verified_at', 'role', 'site_id', 'theme_preference'),
             ],
+            // Tanggal hari ini menurut APP_TIMEZONE, dipakai sebagai nilai
+            // bawaan form tanggal supaya sama dengan validasi di server.
+            'today' => fn () => now()->toDateString(),
             'features' => [
                 'high_usage' => HighUsageService::isEnabled(),
             ],

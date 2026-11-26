@@ -85,6 +85,14 @@ class ApprovalQueueController extends Controller
                             ? $item->previous_due_date?->toDateString() ?? $currentDueDate
                             : $currentDueDate),
                     'new_due_date' => $item->new_due_date?->toDateString(),
+                    // KM ikut ditampilkan: penundaan mengubah jatuh tempo KM juga,
+                    // dan Spv perlu melihat angka yang ia setujui.
+                    'due_km' => $baselineMissing
+                        ? null
+                        : ($item->action === 'postpone'
+                            ? $item->previous_due_km ?? $item->unitPlanning?->next_due_km
+                            : $item->unitPlanning?->next_due_km),
+                    'new_due_km' => $item->new_due_km,
                     'assigned_mechanic_name' => $item->workOrder?->assignedMechanic?->name,
                     'scheduled_date' => $item->scheduled_date?->toDateString(),
                     'waiting_hours' => $waitingHours,

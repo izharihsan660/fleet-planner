@@ -18,6 +18,7 @@ import { BoardItemBadge, PageProps, PlanningItem, Site, User } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useServerToday } from '@/lib/serverDate';
 
 type WorkListItem = {
     id: number;
@@ -78,15 +79,6 @@ const sortDescriptions = {
     due_km: 'Item dengan KM jatuh tempo paling dekat ditampilkan lebih dulu.',
 };
 
-const todayInputValue = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-};
-
 /**
  * Badge status untuk satu baris Daftar Kerja. Penugasan dipisah karena di tabel
  * desktop ia punya kolom sendiri, sedangkan di kartu mobile ikut di baris badge.
@@ -110,6 +102,9 @@ function workListBadges(item: WorkListItem, includeAssignment: boolean): BoardIt
 }
 
 export default function Index({ auth, items, baselineItems, sites, planningItems, mechanicsBySite, filters }: WorkListProps) {
+    // Tanggal server, bukan jam browser: validasi tanggal dihitung di server.
+    const serverToday = useServerToday();
+    const todayInputValue = () => serverToday;
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [filterSiteId, setFilterSiteId] = useState(filters.site_id ?? '');
     const [search, setSearch] = useState(filters.search ?? '');

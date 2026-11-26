@@ -362,6 +362,18 @@ class WorkListTest extends TestCase
         $this->assertSame(2, Notification::query()->where('type', 'task_submitted')->count());
     }
 
+    public function test_km_overdue_item_shows_km_over_instead_of_zero_days_late(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $item = $this->createWorkListItem($site, 'KT 1001 AA', 'Filter Oli', 'overdue', today()->addDays(5)->toDateString());
+        $item->workOrder->unit->update(['current_odo' => 12500]);
+
+        $labels = collect($this->actingAs($planner)->get(route('work-list.index'))->assertOk()->inertiaProps('items'))
+            ->pluck('status_label', 'plate_number');
+
+        $this->assertSame('Lewat 2.500 KM', $labels['KT 1001 AA']);
+    }
+
     public function test_postpone_from_daftar_kerja_moves_due_km_past_odometer_and_keeps_reason(): void
     {
         [$planner, $site] = $this->createRegionUserAndSites();

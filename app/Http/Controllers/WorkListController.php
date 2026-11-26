@@ -8,6 +8,7 @@ use App\Http\Requests\WorkListIndexRequest;
 use App\Http\Resources\SiteResource;
 use App\Models\PlanningItem;
 use App\Models\Site;
+use App\Models\Unit;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
@@ -116,7 +117,7 @@ class WorkListController extends Controller
                     'is_scheduled' => $item->isScheduled(),
                     'status_label' => $baselineMissing
                         ? 'Data Awal Belum Diisi'
-                        : ($item->status === 'overdue' ? 'Telat '.$lateDays.' hari' : ($item->status === 'in_progress' ? 'Sedang dikerjakan' : 'Aman')),
+                        : ($item->status === 'overdue' ? $this->overdueLabel($lateDays, $item, $unit) : ($item->status === 'in_progress' ? 'Sedang dikerjakan' : 'Aman')),
                 ];
             })
             ->pipe(fn (Collection $items): Collection => $this->sortItems($items, $sortBy));
@@ -144,6 +145,26 @@ class WorkListController extends Controller
                 'sort_by' => $sortBy,
             ],
         ]);
+    }
+
+    /**
+     * Item bisa terlambat karena tanggal atau karena KM. Kalau tanggalnya
+     * belum lewat, tampilkan selisih KM, bukan "Telat 0 hari".
+     */
+    private function overdueLabel(int $lateDays, WorkOrderItem $item, ?Unit $unit): string
+    {
+        if ($lateDays > 0) {
+            return 'Telat '.$lateDays.' hari';
+        }
+
+        $planning = $item->unitPlanning;
+        $kmOver = $unit !== null && ($planning?->isDueByKm() ?? false)
+            ? $unit->current_odo - (int) $planning->next_due_km
+            : 0;
+
+        return $kmOver > 0
+            ? 'Lewat '.number_format($kmOver, 0, ',', '.').' KM'
+            : 'Terlambat';
     }
 
     private function sortItems(Collection $items, string $sortBy): Collection

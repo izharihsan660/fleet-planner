@@ -8,6 +8,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { BackdateThresholds, PageProps, User } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { daysBetween, useServerToday } from '@/lib/serverDate';
 
 export const DEFAULT_BACKDATE_THRESHOLDS: BackdateThresholds = {
     self_service_days: 30,
@@ -15,24 +16,12 @@ export const DEFAULT_BACKDATE_THRESHOLDS: BackdateThresholds = {
     extended_note_min_length: 30,
 };
 
-const daysBackdated = (completedDate: string): number => {
-    if (!completedDate) {
-        return 0;
-    }
-
-    const today = new Date();
-    const chosen = new Date(`${completedDate}T00:00:00`);
-    const diff = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(chosen.getFullYear(), chosen.getMonth(), chosen.getDate())) / 86400000);
-
-    return Number.isNaN(diff) ? 0 : Math.max(0, diff);
-};
-
 /**
  * Penanda mundur untuk form Complete. Ambangnya dikirim backend
  * (system_thresholds), jadi tingkat penandanya ikut berubah tanpa deploy.
  */
 export function BackdateNotice({ completedDate, thresholds, className }: { completedDate: string; thresholds: BackdateThresholds; className?: string }) {
-    const days = daysBackdated(completedDate);
+    const days = daysBetween(completedDate, useServerToday());
 
     if (days <= 0) {
         return null;
@@ -134,10 +123,11 @@ export function CompleteItemForm({ workOrderId, itemId, itemName, currentOdo, on
     // Ambang dibaca dari props halaman supaya tidak perlu dioper lewat setiap
     // kartu Kanban; halaman yang belum mengirimnya jatuh ke default backend.
     const backdateThresholds = usePage<PageProps<{ backdateThresholds?: BackdateThresholds }>>().props.backdateThresholds ?? DEFAULT_BACKDATE_THRESHOLDS;
-    const { data, setData, post, processing, errors } = useForm({ completed_odo: currentOdo.toString(), completed_date: new Date().toISOString().slice(0, 10), notes: '' });
+    const serverToday = useServerToday();
+    const { data, setData, post, processing, errors } = useForm({ completed_odo: currentOdo.toString(), completed_date: serverToday, notes: '' });
     const [showConfirm, setShowConfirm] = useState(false);
     const submit = (event: FormEvent) => { event.preventDefault(); setShowConfirm(true); };
     const confirm = () => post(route('work-orders.items.complete', [workOrderId, itemId]), { preserveScroll: true, onSuccess: () => onSuccess?.(), onFinish: () => setShowConfirm(false) });
 
-    return <><form onSubmit={submit} className={stacked ? 'mt-3 space-y-2 rounded-xl border bg-muted/40 p-3' : 'mt-3 grid gap-3 rounded-md bg-gray-50 p-3 md:grid-cols-4'}><BackdateNotice completedDate={data.completed_date} thresholds={backdateThresholds} className={stacked ? undefined : 'md:col-span-4'} /><div><label className="mb-1 block text-xs font-medium text-muted-foreground">KM saat selesai</label><TextInput className="w-full" type="number" value={data.completed_odo} onChange={(event) => setData('completed_odo', event.target.value)} /><InputError message={errors.completed_odo} className="mt-1" /></div><div><label className="mb-1 block text-xs font-medium text-muted-foreground">Tanggal selesai</label><TextInput className="w-full" type="date" value={data.completed_date} onChange={(event) => setData('completed_date', event.target.value)} /><InputError message={errors.completed_date} className="mt-1" /></div><div><TextInput className="w-full" value={data.notes} placeholder="Catatan" onChange={(event) => setData('notes', event.target.value)} /><InputError message={errors.notes} className="mt-1" /></div><div className="flex gap-2"><PrimaryButton disabled={processing}>Selesai</PrimaryButton>{stacked && <SecondaryButton type="button" onClick={onCancel}>Batal</SecondaryButton>}</div></form><ConfirmDialog show={showConfirm} message={`Selesaikan ${itemName} di KM ${data.completed_odo || '-'}?`} processing={processing} onCancel={() => setShowConfirm(false)} onConfirm={confirm} /></>;
+    return <><form onSubmit={submit} className={stacked ? 'mt-3 space-y-2 rounded-xl border bg-muted/40 p-3' : 'mt-3 grid gap-3 rounded-md border bg-muted/40 p-3 md:grid-cols-4'}><BackdateNotice completedDate={data.completed_date} thresholds={backdateThresholds} className={stacked ? undefined : 'md:col-span-4'} /><div><label className="mb-1 block text-xs font-medium text-muted-foreground">KM saat selesai</label><TextInput className="w-full" type="number" value={data.completed_odo} onChange={(event) => setData('completed_odo', event.target.value)} /><InputError message={errors.completed_odo} className="mt-1" /></div><div><label className="mb-1 block text-xs font-medium text-muted-foreground">Tanggal selesai</label><TextInput className="w-full" type="date" max={serverToday} value={data.completed_date} onChange={(event) => setData('completed_date', event.target.value)} /><InputError message={errors.completed_date} className="mt-1" /></div><div><TextInput className="w-full" value={data.notes} placeholder="Catatan" onChange={(event) => setData('notes', event.target.value)} /><InputError message={errors.notes} className="mt-1" /></div><div className="flex gap-2"><PrimaryButton disabled={processing}>Selesai</PrimaryButton>{stacked && <SecondaryButton type="button" onClick={onCancel}>Batal</SecondaryButton>}</div></form><ConfirmDialog show={showConfirm} message={`Selesaikan ${itemName} di KM ${data.completed_odo || '-'}?`} processing={processing} onCancel={() => setShowConfirm(false)} onConfirm={confirm} /></>;
 }

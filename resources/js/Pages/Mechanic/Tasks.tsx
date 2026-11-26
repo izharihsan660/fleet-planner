@@ -8,6 +8,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { maintenanceItemIcon } from '@/lib/maintenanceItemIcon';
 import { CalendarDays, CheckCircle2, CircleCheckBig, Gauge } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useServerToday } from '@/lib/serverDate';
 
 type MechanicTask = {
     id: number;
@@ -40,10 +41,11 @@ function SuccessNotice({ show }: { show: boolean }) {
 }
 
 export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
+    const serverToday = useServerToday();
     const { flash } = usePage<PageProps & FlashProps>().props;
     const [selectedTask, setSelectedTask] = useState<MechanicTask | null>(null);
     const [showSuccess, setShowSuccess] = useState(flash?.status === 'Berhasil disimpan');
-    const form = useForm({ completed_odo: '', completed_date: new Date().toISOString().slice(0, 10) });
+    const form = useForm({ completed_odo: '', completed_date: serverToday });
 
     useEffect(() => {
         if (flash?.status !== 'Berhasil disimpan') {

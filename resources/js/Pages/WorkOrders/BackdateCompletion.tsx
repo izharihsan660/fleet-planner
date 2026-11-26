@@ -9,6 +9,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BackdateThresholds, PageProps } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { useServerToday } from '@/lib/serverDate';
 
 type BackdateWorkOrder = {
     id: number;
@@ -26,9 +27,10 @@ type BackdateItem = {
 };
 
 export default function BackdateCompletion({ workOrder, item, backdateThresholds }: PageProps<{ workOrder: BackdateWorkOrder; item: BackdateItem; backdateThresholds: BackdateThresholds }>) {
+    const serverToday = useServerToday();
     const { data, setData, post, processing, errors } = useForm({
         completed_odo: String(workOrder.current_odo),
-        completed_date: new Date().toISOString().slice(0, 10),
+        completed_date: serverToday,
         notes: '',
     });
 

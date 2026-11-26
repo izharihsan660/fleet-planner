@@ -2,7 +2,7 @@ import ConfirmDialog from '@/Components/ConfirmDialog';
 import { ActiveFilter, ActiveFilterChips, useApplyOnChange, useDebouncedApply } from '@/Components/FilterControls';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
-import { ItemHeading, ItemIcon, SelectionBar } from '@/Components/MaintenanceItemSummary';
+import { formatKm, ItemHeading, ItemIcon, SelectionBar } from '@/Components/MaintenanceItemSummary';
 import StatusBadge from '@/Components/StatusBadge';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { cn } from '@/lib/utils';
@@ -36,6 +36,8 @@ type ApprovalQueueItem = {
     submitted_date: string | null;
     due_date: string | null;
     new_due_date: string | null;
+    due_km: number | null;
+    new_due_km: number | null;
     assigned_mechanic_name: string | null;
     scheduled_date: string | null;
     waiting_hours: number;
@@ -108,14 +110,30 @@ function DueDateValue({ item }: { item: ApprovalQueueItem }) {
     }
 
     if (item.action !== 'postpone') {
-        return <span>{formatDate(item.due_date)}</span>;
+        return (
+            <span className="flex flex-col">
+                <span>{formatDate(item.due_date)}</span>
+                {item.due_km !== null && <span className="text-xs text-muted-foreground">{formatKm(item.due_km)}</span>}
+            </span>
+        );
     }
 
+    const kmChanged = item.new_due_km !== null && item.new_due_km !== item.due_km;
+
     return (
-        <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-muted-foreground line-through decoration-destructive/70">{formatDate(item.due_date)}</span>
-            <span aria-hidden="true" className="text-muted-foreground">→</span>
-            <span className="font-semibold text-foreground">{formatDate(item.new_due_date)}</span>
+        <span className="flex flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-1.5">
+                <span className="text-muted-foreground line-through decoration-destructive/70">{formatDate(item.due_date)}</span>
+                <span aria-hidden="true" className="text-muted-foreground">→</span>
+                <span className="font-semibold text-foreground">{formatDate(item.new_due_date)}</span>
+            </span>
+            {kmChanged ? (
+                <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="text-muted-foreground line-through decoration-destructive/70">{formatKm(item.due_km)}</span>
+                    <span aria-hidden="true" className="text-muted-foreground">→</span>
+                    <span className="font-semibold text-foreground">{formatKm(item.new_due_km)}</span>
+                </span>
+            ) : item.due_km !== null && <span className="text-xs text-muted-foreground">{formatKm(item.due_km)} (KM tidak berubah)</span>}
         </span>
     );
 }

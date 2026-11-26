@@ -481,6 +481,19 @@ class ApprovalQueueTest extends TestCase
         $this->assertSame(0, WorkOrderItem::query()->whereIn('id', $itemIds)->whereIn('status', ['replace', 'postpone', 'pending_create'])->count());
     }
 
+    public function test_approval_queue_exposes_old_and_new_due_km_for_postpone(): void
+    {
+        [$spv, $replaceItem, $postponeItem] = $this->createApprovalScenario();
+        $postponeItem->update(['previous_due_km' => 10000]);
+
+        $items = collect($this->actingAs($spv)->get(route('approval-queue.index'))->assertOk()->inertiaProps('items'))->keyBy('id');
+
+        $this->assertSame(10000, $items[$postponeItem->id]['due_km']);
+        $this->assertSame(15000, $items[$postponeItem->id]['new_due_km']);
+        $this->assertSame(10000, $items[$replaceItem->id]['due_km']);
+        $this->assertNull($items[$replaceItem->id]['new_due_km']);
+    }
+
     private function createApprovalScenario(): array
     {
         $spv = User::factory()->create(['role' => UserRole::SpvHo]);

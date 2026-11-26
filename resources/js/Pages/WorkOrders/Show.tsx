@@ -15,6 +15,7 @@ import { PageProps, PlanningItem, UnitPlanning, User, WorkOrder, WorkOrderItem }
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { triggerTypeLabel, workOrderItemStatusLabel, workOrderStatusLabel } from '@/lib/statusLabels';
+import { useServerToday } from '@/lib/serverDate';
 
 type ResourceItem<T> = { data: T };
 
@@ -39,7 +40,7 @@ function ManualFindingForm({ unitId, planningItems, mechanics }: { unitId: numbe
 }
 
 function BaselineAndCompleteForm({ item, workOrderId, currentOdo, onCancel }: { item: WorkOrderItem; workOrderId: number; currentOdo: number; onCancel: () => void }) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = useServerToday();
     const form = useForm({ last_done_km: '', last_done_date: '', completed_odo: currentOdo.toString(), completed_date: today, notes: '' });
     const [showConfirm, setShowConfirm] = useState(false);
     const submit = (event: FormEvent) => { event.preventDefault(); setShowConfirm(true); };
