@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/Components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import { Textarea } from '@/Components/ui/textarea';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useMemo, useState } from 'react';
 
 type ApprovalQueueAction = 'replace' | 'postpone' | 'blocked' | 'create_task';
@@ -115,6 +115,15 @@ function DueDateValue({ item }: { item: ApprovalQueueItem }) {
     );
 }
 
+function BaselineMissingHint({ item }: { item: ApprovalQueueItem }) {
+    return (
+        <p className="mt-1 text-xs text-muted-foreground">
+            Tidak bisa diproses di antrean ini.{' '}
+            <Link className="font-medium text-primary hover:underline" href={route('work-orders.show', item.work_order_id)}>Buka Rincian PK</Link>
+        </p>
+    );
+}
+
 function AssignmentValue({ item }: { item: ApprovalQueueItem }) {
     return (
         <div className="min-w-48 space-y-1 text-sm">
@@ -149,8 +158,11 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
         setSelectedIds((current) => current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]);
     };
 
+    // Item tanpa data awal tidak bisa diproses di antrean, jadi tidak ikut terpilih.
+    const selectableItems = useMemo(() => items.filter((item) => !item.baseline_missing), [items]);
+    const allSelected = selectableItems.length > 0 && selectedIds.length === selectableItems.length;
     const toggleAll = () => {
-        setSelectedIds((current) => current.length === items.length ? [] : items.map((item) => item.id));
+        setSelectedIds(allSelected ? [] : selectableItems.map((item) => item.id));
     };
 
     const applyFilters = (event: FormEvent) => {
@@ -171,6 +183,14 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
     const submitDecision = () => {
         form.post(route('approval-queue.store'), {
             preserveScroll: true,
+            onError: (errors) => {
+                // Tutup dialog supaya pesan item bermasalah di atas tabel terlihat.
+                if (errors.item_ids) {
+                    setShowApproveConfirm(false);
+                    setShowRejectConfirm(false);
+                    setIsActionPanelOpen(false);
+                }
+            },
             onSuccess: () => {
                 setSelectedIds([]);
                 setIsActionPanelOpen(false);
@@ -215,6 +235,9 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                         </form>
                     </section>
 
+                    {form.errors.item_ids && (
+                        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-200">{form.errors.item_ids}</div>
+                    )}
                     <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                             <div>
@@ -229,7 +252,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                 <TableHeader className="bg-muted/50 text-muted-foreground">
                                     <TableRow>
                                         <TableHead className="w-14 px-4 py-4">
-                                            <Checkbox aria-label="Pilih semua item" checked={items.length > 0 && selectedIds.length === items.length} onCheckedChange={toggleAll} />
+                                            <Checkbox aria-label="Pilih semua item" checked={allSelected} disabled={selectableItems.length === 0} onCheckedChange={toggleAll} />
                                         </TableHead>
                                         <TableHead className="px-4 py-4 text-base font-semibold">Plat Nomor</TableHead>
                                         <TableHead className="px-4 py-4 text-base font-semibold">Item & Alasan</TableHead>
@@ -245,7 +268,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                     {items.map((item) => (
                                         <TableRow key={item.id} className={selectedIds.includes(item.id) ? 'bg-indigo-50/50 dark:bg-indigo-500/10' : 'bg-card'}>
                                             <TableCell className="px-4 py-4">
-                                                <Checkbox aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={selectedIds.includes(item.id)} onCheckedChange={() => toggleItem(item.id)} />
+                                                <Checkbox aria-label={`Pilih ${item.plate_number} ${item.item_name}`} checked={selectedIds.includes(item.id)} disabled={item.baseline_missing} onCheckedChange={() => toggleItem(item.id)} />
                                             </TableCell>
                                             <TableCell className="px-4 py-4">
                                                 <p className="text-base font-semibold text-foreground">{item.plate_number}</p>
@@ -260,6 +283,7 @@ export default function Index({ items, regions, filters }: ApprovalQueueProps) {
                                                     <QueueActionBadge item={item} />
                                                 </div>
                                                 <p className="mt-1 text-sm text-muted-foreground">{item.reason || 'Tidak ada alasan tambahan.'}</p>
+                                                {item.baseline_missing && <BaselineMissingHint item={item} />}
                                             </TableCell>
                                             <TableCell className="px-4 py-4 text-base text-muted-foreground">{item.site_name}<span className="block text-sm">{item.region_name}</span></TableCell>
                                             <TableCell className="px-4 py-4 text-base text-muted-foreground">{item.submitted_by_name}</TableCell>
