@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Resources\NotificationResource;
+use App\Services\HighUsageService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -34,6 +35,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 'user' => $request->user()?->only('id', 'name', 'email', 'email_verified_at', 'role', 'site_id', 'theme_preference'),
+            ],
+            'features' => [
+                'high_usage' => HighUsageService::isEnabled(),
             ],
             'theme' => [
                 'preference' => $request->user()?->theme_preference ?? 'system',

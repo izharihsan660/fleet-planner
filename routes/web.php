@@ -51,7 +51,7 @@ Route::middleware('auth')->group(function () {
     Route::get('projections/export', [ProjectionController::class, 'export'])->name('projections.export');
     Route::post('projections/manual', [ManualProjectionController::class, 'store'])->name('projections.manual.store');
     Route::patch('projections/manual/{manualProjection}/cancel', [ManualProjectionController::class, 'cancel'])->name('projections.manual.cancel');
-    Route::get('high-usage', [HighUsageController::class, 'index'])->name('high-usage.index');
+    Route::get('high-usage', [HighUsageController::class, 'index'])->middleware('feature:high_usage')->name('high-usage.index');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/wo-summary', [ReportController::class, 'woSummary'])->name('reports.wo-summary');
     Route::get('reports/by-item', [ReportController::class, 'byItem'])->name('reports.by-item');
@@ -65,8 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::post('unit-site-transfers/{transfer}/reject', [UnitSiteTransferController::class, 'reject'])->name('unit-site-transfers.reject');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::post('high-usage/{flag}/action', [HighUsageController::class, 'takeAction'])->name('high-usage.action');
-    Route::post('high-usage/{flag}/schedule', [HighUsageController::class, 'submitSchedule'])->name('high-usage.schedule');
+    Route::post('high-usage/{flag}/action', [HighUsageController::class, 'takeAction'])->middleware('feature:high_usage')->name('high-usage.action');
+    Route::post('high-usage/{flag}/schedule', [HighUsageController::class, 'submitSchedule'])->middleware('feature:high_usage')->name('high-usage.schedule');
     Route::get('work-orders/{wo}', [WorkOrderController::class, 'show'])->name('work-orders.show');
     Route::post('work-orders/{wo}/approve', [WorkOrderController::class, 'approve'])->name('work-orders.approve');
     Route::post('work-orders/{wo}/reject', [WorkOrderController::class, 'reject'])->name('work-orders.reject');

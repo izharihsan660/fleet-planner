@@ -19,10 +19,22 @@ class HighUsageService
     public function __construct(private WorkOrderItemGuard $workOrderItemGuard) {}
 
     /**
+     * Whether the High Usage feature is switched on (config/features.php).
+     */
+    public static function isEnabled(): bool
+    {
+        return (bool) config('features.high_usage', false);
+    }
+
+    /**
      * @return array<int, HighUsageFlag>
      */
     public function detect(Unit $unit): array
     {
+        if (! self::isEnabled()) {
+            return [];
+        }
+
         return DB::transaction(function () use ($unit): array {
             $minimumInspectionData = $this->thresholdValue('min_inspection_data', 3);
             $thresholdPercentage = $this->thresholdValue('high_usage_threshold', 20);
@@ -122,6 +134,10 @@ class HighUsageService
 
     public function checkPendingFlags(): void
     {
+        if (! self::isEnabled()) {
+            return;
+        }
+
         $pendingFlags = HighUsageFlag::query()
             ->whereHas('unitPlanning', fn ($query) => $query->applicable()->withBaseline())
             ->whereNull('action_taken')

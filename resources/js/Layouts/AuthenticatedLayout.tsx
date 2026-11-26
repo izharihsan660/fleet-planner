@@ -42,6 +42,9 @@ import {
 import { PropsWithChildren, ReactNode, useMemo, useState } from 'react';
 
 type NotificationSharedProps = {
+    features?: {
+        high_usage?: boolean;
+    };
     notifications?: {
         unread_count: number;
         latest: Notification[];
@@ -99,7 +102,7 @@ const writeCollapsedPreference = (collapsed: boolean): void => {
     }
 };
 
-function useNavigationGroups(role: UserRole): NavigationGroup[] {
+function useNavigationGroups(role: UserRole, highUsageEnabled: boolean): NavigationGroup[] {
     return useMemo<NavigationGroup[]>(() => {
         if (role === 'mekanik') {
             return [
@@ -136,7 +139,7 @@ function useNavigationGroups(role: UserRole): NavigationGroup[] {
                 active: route().current('approval-queue.*'),
                 icon: ClipboardCheck,
             },
-            canAccess(role, ['superadmin', 'spv_ho', 'planner_area']) && {
+            highUsageEnabled && canAccess(role, ['superadmin', 'spv_ho', 'planner_area']) && {
                 label: 'Pemakaian Tinggi',
                 href: route('high-usage.index'),
                 active: route().current('high-usage.*'),
@@ -188,7 +191,7 @@ function useNavigationGroups(role: UserRole): NavigationGroup[] {
         }
 
         return groups;
-    }, [role]);
+    }, [role, highUsageEnabled]);
 }
 
 type SidebarProps = {
@@ -289,7 +292,7 @@ export default function Authenticated({
     const page = usePage<PageProps & NotificationSharedProps>();
     const user = page.props.auth.user;
     const notifications = page.props.notifications ?? { unread_count: 0, latest: [] };
-    const navigationGroups = useNavigationGroups(user.role);
+    const navigationGroups = useNavigationGroups(user.role, page.props.features?.high_usage ?? false);
     const [showingSidebar, setShowingSidebar] = useState(false);
     // Layout dipasang ulang di setiap kunjungan halaman, jadi preferensi dibaca
     // langsung saat inisialisasi supaya sidebar tidak berkedip lebar → ciut.
