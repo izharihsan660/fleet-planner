@@ -15,6 +15,8 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-brand-soft: var(--brand-soft);
@@ -89,6 +91,9 @@
     --brand-foreground: oklch(0.985 0 0);
     --brand-soft: oklch(0.955 0.025 264);
     --brand-soft-foreground: oklch(0.42 0.19 264);
+    /* Aksi positif keputusan (Setuju). Pasangannya: --destructive untuk Tolak. */
+    --success: oklch(0.527 0.137 150);
+    --success-foreground: oklch(0.985 0 0);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: var(--brand);
@@ -127,6 +132,8 @@
     --brand-foreground: oklch(0.985 0 0);
     --brand-soft: oklch(0.3 0.08 264);
     --brand-soft-foreground: oklch(0.86 0.07 264);
+    --success: oklch(0.56 0.14 150);
+    --success-foreground: oklch(0.985 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: var(--brand);
