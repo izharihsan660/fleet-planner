@@ -46,9 +46,12 @@ class NotificationPaginationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Notifications/Index')
-                ->has('notifications.data', 25)
-                ->where('notifications.meta.per_page', 25)
-                ->where('notifications.meta.total', 30)
+                ->has('notificationList.data', 25)
+                ->where('notificationList.meta.per_page', 25)
+                ->where('notificationList.meta.total', 30)
+                // Lonceng di layout tetap butuh props bersama ini di halaman yang sama.
+                ->has('notifications.latest', 10)
+                ->where('notifications.unread_count', 30)
             );
     }
 

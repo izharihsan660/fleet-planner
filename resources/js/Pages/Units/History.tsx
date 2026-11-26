@@ -20,8 +20,8 @@ type UnitHistoryPageProps = PageProps<{
 
 export default function History({ history }: UnitHistoryPageProps) {
     return (
-        <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">History Unit {history.unit.current_plate}</h2>}>
-            <Head title={`History ${history.unit.current_plate}`} />
+        <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Riwayat Unit {history.unit.current_plate}</h2>}>
+            <Head title={`Riwayat ${history.unit.current_plate}`} />
 
             <div className="py-10">
                 <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">

@@ -15,8 +15,10 @@ class NotificationController extends Controller
 {
     public function index(Request $request): Response
     {
+        // Jangan pakai nama 'notifications': nama itu dipakai props bersama
+        // untuk lonceng di layout dan akan tertimpa, membuat halaman crash.
         return Inertia::render('Notifications/Index', [
-            'notifications' => NotificationResource::collection(
+            'notificationList' => NotificationResource::collection(
                 $request->user()->appNotifications()->latest()->paginate(25)->withQueryString()
             ),
         ]);

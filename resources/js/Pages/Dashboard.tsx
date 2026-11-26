@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useTheme } from '@/Contexts/ThemeContext';
 import { PageProps } from '@/types';
 import { chartTheme } from '@/lib/chartTheme';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 type PlannerStatusCounts = {
@@ -78,10 +78,13 @@ const statusLabels: Record<keyof PlannerStatusCounts, string> = {
 
 export default function Dashboard({ auth, overdueBanner, plannerDashboard }: DashboardProps) {
     const canSeeOverdueBanner = ['superadmin', 'spv_ho'].includes(auth.user.role) && overdueBanner.count > overdueBanner.threshold;
+    // Teks mengikuti menu yang benar-benar tampil untuk tiap role.
+    const highUsageEnabled = (usePage().props as { features?: { high_usage?: boolean } }).features?.high_usage ?? false;
+    const highUsageMenu = highUsageEnabled ? 'Pemakaian Tinggi, ' : '';
     const menuSuggestions = {
         superadmin: 'Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Antrian Persetujuan, Laporan, Master Data, dan Manajemen Pengguna.',
-        spv_ho: 'Gunakan menu di sisi kiri untuk membuka Antrian Persetujuan, Perintah Kerja (PK), Pemakaian Tinggi, Proyeksi, Laporan, dan Master Data.',
-        planner_area: 'Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Input KM, Riwayat Inspeksi, Pemakaian Tinggi, Proyeksi, dan Laporan.',
+        spv_ho: `Gunakan menu di sisi kiri untuk membuka Antrian Persetujuan, Perintah Kerja (PK), Daftar Kerja, ${highUsageMenu}Proyeksi, Laporan, dan Master Data.`,
+        planner_area: `Gunakan menu di sisi kiri untuk membuka Perintah Kerja (PK), Daftar Kerja, Riwayat Inspeksi, ${highUsageMenu}Proyeksi, dan Laporan.`,
         mekanik: 'Kamu akan diarahkan ke Tugas Saya untuk melihat pekerjaan yang perlu diselesaikan.',
     }[auth.user.role] ?? 'Gunakan menu di sisi kiri untuk membuka halaman yang tersedia untuk akun kamu.';
 

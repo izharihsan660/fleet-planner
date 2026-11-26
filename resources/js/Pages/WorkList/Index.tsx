@@ -471,7 +471,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                     <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-xs dark:border-amber-500/40 dark:bg-amber-500/10">
                         <div>
                             <h3 className="font-semibold text-foreground">Data Awal Belum Diisi <span className="font-normal tabular-nums text-muted-foreground">({baselineItems.length.toLocaleString('id-ID')})</span></h3>
-                            <p className="mt-1 text-sm text-muted-foreground">Item manual, terpisah dari tugas otomatis dan tidak dianggap jatuh tempo/terlambat. Tetap dikecualikan dari pemicu normal, Pemakaian Tinggi, Proyeksi, dan penjadwal sampai penggantian selesai.</p>
+                            <p className="mt-1 text-sm text-muted-foreground">Item manual, terpisah dari tugas otomatis dan tidak dianggap jatuh tempo/terlambat. Tetap dikecualikan dari pemicu normal, Proyeksi, dan penjadwal sampai penggantian selesai.</p>
                         </div>
 
                         <div className="mt-4 grid gap-3 lg:grid-cols-2">
