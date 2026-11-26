@@ -439,10 +439,16 @@ class WorkOrderActionWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($spv)
-            ->post(route('work-orders.reject', $workOrder))
+            ->post(route('work-orders.reject', $workOrder), ['reason' => ' '])
+            ->assertSessionHasErrors('reason');
+        $this->assertNotSame('rejected', $item->refresh()->status, 'Penolakan tanpa alasan tidak boleh tersimpan.');
+
+        $this->actingAs($spv)
+            ->post(route('work-orders.reject', $workOrder), ['reason' => 'Jadwal bentrok dengan proyek'])
             ->assertRedirect(route('work-orders.index'));
 
         $this->assertSame('rejected', $item->refresh()->status);
+        $this->assertSame('Jadwal bentrok dengan proyek', $item->notes);
         $this->assertSame('open', $workOrder->refresh()->status);
     }
 

@@ -41,7 +41,7 @@ class BackdateCompletionController extends Controller
             ],
             'item' => [
                 'id' => $item->id,
-                'item_name' => $item->planningItem?->name ?? 'Item maintenance',
+                'item_name' => $item->planningItem?->name ?? 'Item perawatan',
                 'status' => $item->status,
                 'last_done_date' => $item->unitPlanning?->last_done_date?->toDateString(),
                 'last_done_km' => $item->unitPlanning?->last_done_km,

@@ -33,6 +33,10 @@ class BlockedBreakdownService
     public function markBreakdown(Unit $unit, User $actor, string $reason): void
     {
         DB::transaction(function () use ($unit, $actor, $reason): void {
+            // Menandai ulang unit yang masih rusak akan menimpa freeze_start
+            // dan menghilangkan hari beku sebelumnya dari perhitungan.
+            abort_if(Unit::query()->whereKey($unit->id)->lockForUpdate()->value('status') === 'breakdown', 422, 'Unit sudah berstatus Rusak.');
+
             $freezeStart = now();
 
             $unit->update(['status' => 'breakdown']);

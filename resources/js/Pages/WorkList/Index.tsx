@@ -9,6 +9,7 @@ import { ReplaceForm } from '@/Components/WorkOrderItemActionForms';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/table';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -46,6 +47,8 @@ type SiteAction = {
     action: 'replace' | 'postpone' | 'blocked';
     assigned_mechanic_id: string;
     scheduled_date: string;
+    reason: string;
+    postpone_km: string;
 };
 
 type WorkListProps = PageProps<{
@@ -153,11 +156,12 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
 
     const [siteActions, setSiteActions] = useState<Record<number, SiteAction>>({});
 
-    const form = useForm<{ groups: Array<{ site_id: number; action: SiteAction['action']; item_ids: number[]; assigned_mechanic_id: string | null; scheduled_date: string }> }>({
+    const form = useForm<{ groups: Array<{ site_id: number; action: SiteAction['action']; item_ids: number[]; assigned_mechanic_id: string | null; scheduled_date: string | null; reason: string | null; postpone_km: string | null }> }>({
         groups: [],
     });
 
     const canSubmit = ['superadmin', 'planner_area'].includes(auth.user.role);
+    const groupError = (index: number, field: string): string | undefined => (form.errors as Record<string, string | undefined>)[`groups.${index}.${field}`];
 
     const defaultMechanicIdForSite = (siteId: number): string => {
         const mechanics = mechanicsBySite[String(siteId)] ?? [];
@@ -170,6 +174,8 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
         action: 'replace',
         assigned_mechanic_id: defaultMechanicIdForSite(siteId),
         scheduled_date: todayInputValue(),
+        reason: '',
+        postpone_km: '',
     });
 
     const selectedGroups = useMemo(() => selectedSiteIds.map((siteId) => {
@@ -193,6 +199,8 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                 action: current[siteId]?.action ?? 'replace',
                 assigned_mechanic_id: current[siteId]?.assigned_mechanic_id ?? defaultMechanicIdForSite(siteId),
                 scheduled_date: current[siteId]?.scheduled_date ?? todayInputValue(),
+                reason: current[siteId]?.reason ?? '',
+                postpone_km: current[siteId]?.postpone_km ?? '',
                 ...values,
             },
         }));
@@ -281,7 +289,9 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
             action: group.form.action,
             item_ids: group.items.map((item) => item.id),
             assigned_mechanic_id: group.form.action === 'replace' ? group.form.assigned_mechanic_id : null,
-            scheduled_date: group.form.scheduled_date,
+            scheduled_date: group.form.action === 'blocked' ? null : group.form.scheduled_date,
+            reason: group.form.action === 'replace' ? null : group.form.reason,
+            postpone_km: group.form.action === 'postpone' ? group.form.postpone_km : null,
         }));
 
         form.setData('groups', groups);
@@ -301,7 +311,13 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
 
     const confirmMessage = selectedGroups.map((group) => {
         const itemText = group.items.length === 1 ? '1 item' : `${group.items.length} item`;
-        return `${group.siteName}: ${itemText} — ${actionLabels[group.form.action]} pada ${group.form.scheduled_date || 'tanggal belum dipilih'}`;
+        if (group.form.action === 'blocked') {
+            return `${group.siteName}: ${itemText} — ${actionLabels.blocked}`;
+        }
+
+        const kmText = group.form.action === 'postpone' && group.form.postpone_km ? `, +${Number(group.form.postpone_km).toLocaleString('id-ID')} KM` : '';
+
+        return `${group.siteName}: ${itemText} — ${actionLabels[group.form.action]} sampai ${group.form.scheduled_date || 'tanggal belum dipilih'}${kmText}`;
     }).join('\n');
 
     const isSelectable = (item: WorkListItem): boolean => !item.is_scheduled && item.status !== 'in_progress';
@@ -536,7 +552,7 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                                 <div className="rounded-lg border border-brand/30 bg-brand-soft/50 p-4">
                                                     <div className="mb-3">
                                                         <h4 className="font-semibold text-foreground">Terapkan ke Semua Lokasi</h4>
-                                                        <p className="text-sm text-muted-foreground">Isi aksi dan tanggal yang sama ke semua form di bawah. Mekanik tidak ikut berubah.</p>
+                                                        <p className="text-sm text-muted-foreground">Isi aksi dan tanggal yang sama ke semua form di bawah. Mekanik, KM tunda, dan alasan tetap diisi per lokasi.</p>
                                                     </div>
                                                     <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
                                                         <div className="min-w-0">
@@ -553,14 +569,14 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                                             </Select>
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <InputLabel value="Tanggal rencana" className="text-xs text-muted-foreground" />
-                                                            <Input className="mt-1" type="date" value={bulkScheduledDate} onChange={(event) => setBulkScheduledDate(event.target.value)} />
+                                                            <InputLabel value={bulkAction === 'postpone' ? 'Jatuh tempo baru' : 'Tanggal rencana'} className="text-xs text-muted-foreground" />
+                                                            <Input className="mt-1" type="date" disabled={bulkAction === 'blocked'} min={bulkAction === 'postpone' ? todayInputValue() : undefined} value={bulkScheduledDate} onChange={(event) => setBulkScheduledDate(event.target.value)} />
                                                         </div>
                                                         <Button type="button" variant="outline" onClick={applyBulkAction}>Terapkan ke semua</Button>
                                                     </div>
                                                 </div>
                                             )}
-                                            {selectedGroups.map((group) => {
+                                            {selectedGroups.map((group, groupIndex) => {
                                                 const isExpanded = expandedItemSites.includes(group.siteId);
                                                 const visibleItems = isExpanded ? group.items : group.items.slice(0, 4);
                                                 const hiddenCount = group.items.length - visibleItems.length;
@@ -617,11 +633,30 @@ export default function Index({ auth, items, baselineItems, sites, planningItems
                                                                     </Select>
                                                                 </div>
                                                             )}
-                                                            <div className="min-w-0">
-                                                                <InputLabel value={group.form.action === 'replace' ? 'Tanggal rencana' : 'Tanggal tindak lanjut'} className="text-xs text-muted-foreground" />
-                                                                <Input className="mt-1" type="date" value={group.form.scheduled_date} onChange={(event) => updateSiteAction(group.siteId, { scheduled_date: event.target.value })} />
-                                                            </div>
+                                                            {group.form.action !== 'blocked' && (
+                                                                <div className="min-w-0">
+                                                                    <InputLabel value={group.form.action === 'replace' ? 'Tanggal rencana' : 'Jatuh tempo baru'} className="text-xs text-muted-foreground" />
+                                                                    <Input className="mt-1" type="date" min={group.form.action === 'postpone' ? todayInputValue() : undefined} value={group.form.scheduled_date} onChange={(event) => updateSiteAction(group.siteId, { scheduled_date: event.target.value })} />
+                                                                    <InputError className="mt-1" message={groupError(groupIndex, 'scheduled_date')} />
+                                                                </div>
+                                                            )}
+                                                            {group.form.action === 'postpone' && (
+                                                                <div className="min-w-0">
+                                                                    <InputLabel value="Tunda berapa KM" className="text-xs text-muted-foreground" />
+                                                                    <Input className="mt-1" type="number" min={1} inputMode="numeric" placeholder="mis. 2000" value={group.form.postpone_km} onChange={(event) => updateSiteAction(group.siteId, { postpone_km: event.target.value })} />
+                                                                    <p className="mt-1 text-xs text-muted-foreground">Ditambahkan ke KM jatuh tempo, atau ke KM saat ini kalau unit sudah melewatinya.</p>
+                                                                    <InputError className="mt-1" message={groupError(groupIndex, 'postpone_km')} />
+                                                                </div>
+                                                            )}
+                                                            {group.form.action === 'replace' && <InputError className="md:col-span-3" message={groupError(groupIndex, 'assigned_mechanic_id')} />}
                                                         </div>
+                                                        {group.form.action !== 'replace' && (
+                                                            <div className="mt-3">
+                                                                <InputLabel value={group.form.action === 'postpone' ? 'Alasan penundaan' : 'Alasan terhambat'} className="text-xs text-muted-foreground" />
+                                                                <Textarea className="mt-1" rows={2} value={group.form.reason} onChange={(event) => updateSiteAction(group.siteId, { reason: event.target.value })} placeholder={group.form.action === 'postpone' ? 'mis. Unit sedang dipakai proyek sampai akhir bulan' : 'mis. Suku cadang belum tersedia'} />
+                                                                <InputError className="mt-1" message={groupError(groupIndex, 'reason')} />
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 );
                                             })}

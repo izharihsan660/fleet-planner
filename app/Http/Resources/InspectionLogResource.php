@@ -21,9 +21,10 @@ class InspectionLogResource extends JsonResource
             'odometer' => $this->odometer,
             'previous_odo' => $this->previous_odo,
             'insufficient_data' => $this->insufficient_data,
-            'can_cancel_today' => $request->user()?->id === $this->mechanic_id
-                && $request->user()?->hasRole(UserRole::Mekanik)
-                && $this->inspection_date?->isSameDay(now()),
+            'can_cancel_today' => (
+                ($request->user()?->id === $this->mechanic_id && $request->user()?->hasRole(UserRole::Mekanik))
+                || $request->user()?->hasRole(UserRole::Superadmin)
+            ) && $this->inspection_date?->isSameDay(now()),
             'unit' => new UnitResource($this->whenLoaded('unit')),
             'mechanic' => $this->whenLoaded('mechanic'),
         ];

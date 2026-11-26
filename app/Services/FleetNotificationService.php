@@ -106,7 +106,7 @@ class FleetNotificationService
     {
         $item->loadMissing(['workOrder.unit', 'planningItem']);
 
-        $this->notifyRoles([UserRole::PlannerArea], 'work_order_item_completed', 'Item maintenance selesai', sprintf(
+        $this->notifyRoles([UserRole::PlannerArea], 'work_order_item_completed', 'Item perawatan selesai', sprintf(
             '%s - %s selesai pada %s di KM %s.',
             $item->workOrder->unit?->current_plate ?? 'Unit',
             $item->planningItem?->name ?? 'Item',

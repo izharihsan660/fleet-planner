@@ -288,6 +288,20 @@ class CompletionBackdateTest extends TestCase
     /**
      * @return array{0: User, 1: WorkOrder, 2: WorkOrderItem}
      */
+    public function test_completion_km_cannot_be_below_previous_replacement(): void
+    {
+        [$mechanic, $workOrder, $item] = $this->makeInProgressItem();
+
+        $this->actingAs($mechanic)
+            ->post(route('work-orders.items.complete', [$workOrder, $item]), [
+                'completed_odo' => 69000,
+                'completed_date' => today()->toDateString(),
+            ])
+            ->assertSessionHasErrors('completed_odo');
+
+        $this->assertSame('in_progress', $item->refresh()->status);
+    }
+
     private function makeInProgressItem(): array
     {
         $this->seed(PlanningItemSeeder::class);

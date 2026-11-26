@@ -72,7 +72,7 @@ class ApprovalQueueController extends Controller
                     'current_odo' => $unit?->current_odo ?? 0,
                     'baseline_incomplete' => $baselineMissing && ($unit?->hasIncompletePlanningBaseline() ?? true),
                     'baseline_missing' => $baselineMissing,
-                    'item_name' => $item->planningItem?->name ?? 'Item maintenance',
+                    'item_name' => $item->planningItem?->name ?? 'Item perawatan',
                     'reason' => $item->reason ?: $item->notes,
                     'site_name' => $item->workOrder?->site?->name ?? '-',
                     'region_name' => $item->workOrder?->site?->area?->name ?? '-',

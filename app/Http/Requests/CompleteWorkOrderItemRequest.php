@@ -43,6 +43,10 @@ class CompleteWorkOrderItemRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            if (! $validator->errors()->has('completed_odo')) {
+                $this->validateNotBelowLastDoneKm($validator);
+            }
+
             if ($validator->errors()->hasAny(['completed_date'])) {
                 return;
             }
@@ -86,6 +90,30 @@ class CompleteWorkOrderItemRequest extends FormRequest
         $validator->errors()->add('completed_date', sprintf(
             'Tanggal selesai tidak boleh lebih awal dari penyelesaian sebelumnya (%s).',
             CarbonImmutable::parse($lastDoneDate)->toDateString(),
+        ));
+    }
+
+    /**
+     * KM penyelesaian tidak boleh lebih kecil dari KM penggantian
+     * sebelumnya. Item tanpa data awal KM tidak punya pembanding.
+     */
+    private function validateNotBelowLastDoneKm(Validator $validator): void
+    {
+        $item = $this->route('item');
+
+        if (! $item instanceof WorkOrderItem || ! ($item->unitPlanning?->isDueByKm() ?? false)) {
+            return;
+        }
+
+        $lastDoneKm = (int) $item->unitPlanning->last_done_km;
+
+        if ($this->integer('completed_odo') >= $lastDoneKm) {
+            return;
+        }
+
+        $validator->errors()->add('completed_odo', sprintf(
+            'KM selesai tidak boleh lebih kecil dari penggantian sebelumnya (%s).',
+            number_format($lastDoneKm, 0, ',', '.'),
         ));
     }
 }

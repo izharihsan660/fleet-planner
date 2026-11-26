@@ -11,9 +11,11 @@ use App\Models\UnitPlanning;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
+use App\Services\InspectionService;
 use Database\Seeders\PlanningItemSeeder;
 use Database\Seeders\SystemThresholdSeeder;
 use Database\Seeders\UnitPlanningSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -496,6 +498,46 @@ class InspectionInputTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    public function test_superadmin_can_cancel_todays_km_input_from_any_mechanic(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $superadmin = User::factory()->create(['role' => UserRole::Superadmin]);
+        $todayLog = InspectionLog::query()->create([
+            'unit_id' => $unit->id,
+            'mechanic_id' => $mechanic->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+            'previous_odo' => 100,
+        ]);
+
+        $this->assertTrue(collect($this->actingAs($superadmin)->get(route('inspections.index'))->inertiaProps('inspectionLogs.data'))
+            ->firstWhere('id', $todayLog->id)['can_cancel_today']);
+
+        $this->actingAs($superadmin)->delete(route('inspections.cancel-today', $todayLog))
+            ->assertRedirect(route('inspections.index'));
+
+        $this->assertModelMissing($todayLog);
+    }
+
+    public function test_simultaneous_duplicate_km_input_returns_a_validation_message(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->mock(InspectionService::class)
+            ->shouldReceive('record')
+            ->andThrow(new UniqueConstraintViolationException('sqlite', 'insert into inspection_logs', [], new \RuntimeException('UNIQUE constraint failed')));
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+        ])->assertSessionHasErrors('unit_id');
+    }
+
     private function unitPayload(int $siteId, int $currentOdo = 0, bool $hasOdometerReading = true): array
     {
         return [

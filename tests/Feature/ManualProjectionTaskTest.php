@@ -221,7 +221,7 @@ class ManualProjectionTaskTest extends TestCase
         $manual = $this->createManual($unit, $planning, $planner, $mechanic);
         $task = $manual->workOrderItem;
 
-        $this->actingAs($supervisor)->post(route('work-orders.reject', $task->workOrder))->assertRedirect();
+        $this->actingAs($supervisor)->post(route('work-orders.reject', $task->workOrder), ['reason' => 'Data belum lengkap'])->assertRedirect();
         $this->assertSame('rejected', $task->fresh()->status);
         $this->assertSame('cancelled', $manual->refresh()->status);
         $this->assertSame($supervisor->id, $manual->cancelled_by);

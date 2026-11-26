@@ -144,7 +144,7 @@ class WorkOrderController extends Controller
                 'id' => $item->id,
                 'work_order_id' => $item->work_order_id,
                 'unit_name' => $item->workOrder?->unit?->current_plate ?? '-',
-                'item_name' => $item->planningItem?->name ?? 'Pekerjaan maintenance',
+                'item_name' => $item->planningItem?->name ?? 'Pekerjaan perawatan',
                 'scheduled_date' => $item->scheduled_date?->toDateString(),
                 'planned_date' => $item->planned_date?->toDateString(),
                 'current_odo' => $item->workOrder?->unit?->current_odo ?? 0,
@@ -477,7 +477,12 @@ class WorkOrderController extends Controller
         Gate::authorize('approve', $wo);
         $this->abortIfCannotAccessSite($request, $wo);
 
-        DB::transaction(function () use ($request, $wo): void {
+        // Sama dengan Antrian Persetujuan: Planner perlu tahu kenapa ditolak.
+        $reason = trim((string) $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ])['reason']);
+
+        DB::transaction(function () use ($request, $wo, $reason): void {
             $wo->load(['items' => fn ($query) => $query->applicable()]);
 
             $pendingItems = $wo->items->whereIn('status', ['pending_create', 'replace', 'postpone']);
@@ -488,6 +493,7 @@ class WorkOrderController extends Controller
 
             $pendingItems->each(fn (WorkOrderItem $item) => $item->update([
                 'status' => 'rejected',
+                'notes' => $reason,
                 'approved_by' => $request->user()->id,
                 'approved_at' => now(),
             ]));

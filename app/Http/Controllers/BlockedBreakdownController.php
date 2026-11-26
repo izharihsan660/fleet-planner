@@ -56,16 +56,26 @@ class BlockedBreakdownController extends Controller
             return back()->withErrors(['action' => 'Hanya item Terhambat yang bisa diselesaikan.']);
         }
 
-        $item->update(['status' => 'on_hold']);
+        // Item yang sudah disetujui dan dijadwalkan ke mekanik kembali ke
+        // Sedang Dikerjakan supaya tidak hilang dari Tugas Saya mekanik.
+        $resumesWork = $item->approved_at !== null && $item->isScheduled();
+
+        $item->update(['status' => $resumesWork ? 'in_progress' : 'on_hold']);
         $workOrderProgressService->sync($item->workOrder->refresh());
 
-        return back()->with('status', 'Status Terhambat berhasil diselesaikan. Item kembali Menunggu.');
+        return back()->with('status', $resumesWork
+            ? 'Status Terhambat berhasil diselesaikan. Item kembali Sedang Dikerjakan.'
+            : 'Status Terhambat berhasil diselesaikan. Item kembali Menunggu.');
     }
 
     public function markBreakdown(MarkConditionRequest $request, Unit $unit, BlockedBreakdownService $service): RedirectResponse
     {
         Gate::authorize('markBreakdown', WorkOrder::class);
         $this->abortIfCannotAccessSite($request->user(), $unit->site_id);
+
+        if ($unit->status === 'breakdown') {
+            return back()->withErrors(['reason' => 'Unit sudah berstatus Rusak. Input KM baru dulu untuk mengaktifkan kembali.']);
+        }
 
         $service->markBreakdown($unit, $request->user(), $request->string('reason')->toString());
 
@@ -85,6 +95,22 @@ class BlockedBreakdownController extends Controller
             ->applicable()
             ->where('unit_id', $unit->id)
             ->findOrFail($request->integer('unit_planning_id'));
+
+        $hasBreakdownItem = WorkOrderItem::query()
+            ->applicable()
+            ->where('unit_planning_id', $unitPlanning->id)
+            ->where('status', 'breakdown')
+            ->exists();
+
+        if (! $hasBreakdownItem) {
+            return back()->withErrors(['unit_planning_id' => 'Item ini tidak sedang berstatus Rusak.']);
+        }
+
+        if (! $request->isReplaced()) {
+            $this->releaseWithoutReplacement($unit, $unitPlanning, $workOrderProgressService);
+
+            return back()->with('status', 'Item dicatat tidak diganti dan kembali Menunggu sesuai jatuh temponya.');
+        }
 
         $unitPlanning->load(['planningItem', 'unit']);
         $completedOdo = $request->integer('completed_odo');
@@ -117,16 +143,53 @@ class BlockedBreakdownController extends Controller
                 'freeze_end' => now(),
             ]);
 
+        $this->syncWorkOrdersAndUnit($unit, $affectedWorkOrderIds->all(), $workOrderProgressService);
+
+        return back()->with('status', 'Inspeksi unit rusak tersimpan, siklus berjalan normal kembali.');
+    }
+
+    /**
+     * Inspeksi menemukan item ini tidak perlu diganti: item keluar dari status
+     * Rusak dan kembali Menunggu tanpa mencatat penggantian palsu. Jatuh
+     * temponya tetap, termasuk tambahan hari beku dari input KM.
+     */
+    private function releaseWithoutReplacement(Unit $unit, UnitPlanning $unitPlanning, WorkOrderProgressService $workOrderProgressService): void
+    {
+        $affectedWorkOrderIds = WorkOrderItem::query()
+            ->applicable()
+            ->where('unit_planning_id', $unitPlanning->id)
+            ->where('status', 'breakdown')
+            ->pluck('work_order_id');
+
+        WorkOrderItem::query()
+            ->whereIn('work_order_id', $affectedWorkOrderIds)
+            ->where('unit_planning_id', $unitPlanning->id)
+            ->where('status', 'breakdown')
+            ->update([
+                'status' => 'on_hold',
+                'action' => null,
+                'reason' => 'Diperiksa setelah unit rusak: tidak perlu diganti.',
+                'freeze_end' => now(),
+            ]);
+
+        $unitPlanning->update(['freeze_start' => null]);
+
+        $this->syncWorkOrdersAndUnit($unit, $affectedWorkOrderIds->all(), $workOrderProgressService);
+    }
+
+    /**
+     * @param  array<int, int>  $workOrderIds
+     */
+    private function syncWorkOrdersAndUnit(Unit $unit, array $workOrderIds, WorkOrderProgressService $workOrderProgressService): void
+    {
         WorkOrder::query()
-            ->whereKey($affectedWorkOrderIds)
+            ->whereKey($workOrderIds)
             ->get()
             ->each(fn (WorkOrder $workOrder) => $workOrderProgressService->sync($workOrder));
 
         if (! WorkOrderItem::query()->applicable()->where('status', 'breakdown')->whereHas('workOrder', fn ($query) => $query->where('unit_id', $unit->id))->exists()) {
             $unit->update(['status' => 'active']);
         }
-
-        return back()->with('status', 'Inspeksi unit rusak tersimpan, siklus berjalan normal kembali.');
     }
 
     private function abortIfCannotAccessSite(User $user, int $siteId): void

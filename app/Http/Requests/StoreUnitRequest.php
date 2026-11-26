@@ -25,7 +25,7 @@ class StoreUnitRequest extends FormRequest
             'vehicle_category' => ['required', Rule::in(array_column(VehicleCategory::cases(), 'value'))],
             'year' => ['required', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
             'current_odo' => ['nullable', 'integer', 'min:0'],
-            'status' => ['required', 'string', 'max:255'],
+            'status' => ['required', 'string', Rule::in(['active', 'inactive'])],
         ];
     }
 }
