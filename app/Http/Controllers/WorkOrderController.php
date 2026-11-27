@@ -640,11 +640,11 @@ class WorkOrderController extends Controller
             CarbonImmutable::parse($request->validated('completed_date')),
             $request->string('notes')->toString() ?: null,
             $request->user()->id,
-            $request->integer('last_done_km'),
-            CarbonImmutable::parse($request->validated('last_done_date')),
+            $request->filled('last_done_km') ? $request->integer('last_done_km') : null,
+            $request->filled('last_done_date') ? CarbonImmutable::parse($request->validated('last_done_date')) : null,
         );
 
-        return redirect()->route('work-orders.show', $wo)->with('status', 'Riwayat data awal tersimpan dan item perintah kerja berhasil diselesaikan.');
+        return redirect()->route('work-orders.show', $wo)->with('status', 'Penggantian tersimpan. Jadwal berikutnya dihitung dari penyelesaian ini.');
     }
 
     private function visibleSites(Request $request)

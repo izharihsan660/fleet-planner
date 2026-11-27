@@ -434,12 +434,11 @@ class UnitPlanningBaselineTest extends TestCase
         $formSource = file_get_contents(resource_path('js/Components/UnitPlanningBaselineForm.tsx'));
         $historySource = file_get_contents(resource_path('js/Pages/Units/History.tsx'));
 
-        $this->assertStringContainsString('Kapan Terakhir Diganti (Tanggal)', $formSource);
-        $this->assertStringContainsString('KM Saat Diganti (opsional)', $formSource);
-        $this->assertStringContainsString('Tanggal Jatuh Tempo', $formSource);
-        $this->assertStringContainsString('Jatuh tempo dihitung otomatis dari interval', $formSource);
-        $this->assertStringContainsString('Tanggal terakhir diganti akan diestimasi sistem', $formSource);
-        $this->assertStringContainsString('Tanggal jatuh tempo manual akan dipakai (tidak dihitung dari interval)', $formSource);
+        // Form hanya menanyakan kapan diganti berikutnya; riwayat tidak ditanyakan.
+        $this->assertStringContainsString('Ganti berikutnya kapan?', $formSource);
+        $this->assertStringContainsString("useForm<UnitPlanningBaselineFormData>({ next_due_date: '' })", $formSource);
+        $this->assertStringNotContainsString('last_done_date', $formSource);
+        $this->assertStringNotContainsString('last_done_km', $formSource);
         $this->assertStringContainsString('>Estimasi</StatusBadge>', $historySource);
         $this->assertStringContainsString('>Jatuh Tempo Manual</StatusBadge>', $historySource);
     }

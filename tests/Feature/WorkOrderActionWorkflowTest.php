@@ -966,6 +966,30 @@ class WorkOrderActionWorkflowTest extends TestCase
         $this->assertTrue($planning->refresh()->isBaselineMissing());
     }
 
+    public function test_complete_now_without_history_starts_the_cycle_from_this_completion(): void
+    {
+        [$site, $unit, $planning] = $this->makePlanningContext(75000);
+        $planning->update(['last_done_km' => 0, 'last_done_date' => null, 'next_due_date' => null]);
+        $planner = User::factory()->create(['role' => UserRole::PlannerArea, 'site_id' => $site->id]);
+        [$workOrder, $item] = $this->makeWorkOrder($unit, $planning, $planner);
+        $planningItem = $planning->planningItem()->firstOrFail();
+
+        $this->actingAs($planner)
+            ->post(route('work-orders.items.complete-with-baseline', [$workOrder, $item]), [
+                'completed_odo' => 75000,
+                'completed_date' => today()->toDateString(),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('work-orders.show', $workOrder));
+
+        $this->assertSame('complete', $item->refresh()->status);
+        $this->assertNull($item->baseline_last_done_km);
+        $planning->refresh();
+        $this->assertSame(75000, $planning->last_done_km);
+        $this->assertSame(75000 + $planningItem->interval_km, $planning->next_due_km);
+        $this->assertSame(today()->toDateString(), $planning->last_done_date->toDateString());
+    }
+
     public function test_mechanic_cannot_set_baseline_and_complete_from_work_order(): void
     {
         [$site, $unit, $planning] = $this->makePlanningContext(75000);
