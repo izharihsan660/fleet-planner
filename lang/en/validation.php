@@ -94,6 +94,14 @@ return [
     /*
     | Nama field yang ditampilkan di pesan validasi.
     */
+    'custom' => [
+        // Pembacaan odometer: speedometer menampilkan maksimal 6 digit.
+        'odometer' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'current_odo' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'completed_odo' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'last_done_km' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+    ],
+
     'attributes' => [
         'action' => 'aksi',
         'assigned_mechanic_id' => 'mekanik penanggung jawab',

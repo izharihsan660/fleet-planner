@@ -10,6 +10,7 @@ import { BackdateThresholds, PageProps } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { useServerToday } from '@/lib/serverDate';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type BackdateWorkOrder = {
     id: number;
@@ -80,7 +81,7 @@ export default function BackdateCompletion({ workOrder, item, backdateThresholds
 
                                 <div>
                                     <label htmlFor="completed_odo" className="mb-1 block text-sm font-medium text-foreground">KM saat pekerjaan dilakukan</label>
-                                    <TextInput id="completed_odo" type="number" min="0" className="w-full" value={data.completed_odo} onChange={(event) => setData('completed_odo', event.target.value)} />
+                                    <TextInput id="completed_odo" type="number" min="0" className="w-full" value={data.completed_odo} onChange={(event) => setData('completed_odo', limitOdometerInput(event.target.value))} />
                                     <InputError message={errors.completed_odo} className="mt-1" />
                                 </div>
 

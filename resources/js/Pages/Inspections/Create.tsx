@@ -10,6 +10,7 @@ import { PageProps, Unit } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Gauge, MapPin } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type ResourceCollection<T> = T[] | { data: T[] };
 
@@ -20,7 +21,7 @@ type FlashProps = {
 };
 
 const collectionData = <T,>(collection: ResourceCollection<T>): T[] => (Array.isArray(collection) ? collection : collection.data);
-const digitsToInteger = (value: string): number => parseInt(value.replace(/\D/g, '') || '0', 10);
+const digitsToInteger = (value: string): number => parseInt(limitOdometerInput(value) || '0', 10);
 
 function SuccessNotice({ show }: { show: boolean }) {
     if (!show) {
@@ -122,7 +123,7 @@ function MechanicInputKm({ units, today }: { units: Unit[]; today: string }) {
                                     </div>
                                     <div>
                                         <label htmlFor="odometer" className="mb-2 block text-lg font-semibold text-foreground">KM sekarang</label>
-                                        <TextInput id="odometer" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.odometer} onChange={(event) => form.setData('odometer', event.target.value)} required autoFocus />
+                                        <TextInput id="odometer" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.odometer} onChange={(event) => form.setData('odometer', limitOdometerInput(event.target.value))} required autoFocus />
                                         <InputError className="mt-2 text-base" message={form.errors.odometer} />
                                     </div>
                                     <Button disabled={form.processing} className="min-h-14 w-full rounded-2xl text-lg font-bold">Simpan</Button>

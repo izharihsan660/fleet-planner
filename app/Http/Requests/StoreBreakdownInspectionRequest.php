@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\UnitPlanning;
+use App\Support\Odometer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -27,7 +28,7 @@ class StoreBreakdownInspectionRequest extends FormRequest
         return [
             'unit_planning_id' => ['required', 'integer', 'exists:unit_plannings,id'],
             'replaced' => ['sometimes', 'boolean'],
-            'completed_odo' => ['exclude_if:replaced,false', 'required', 'integer', 'min:0'],
+            'completed_odo' => ['exclude_if:replaced,false', 'required', 'integer', 'min:0', ...Odometer::rules()],
         ];
     }
 

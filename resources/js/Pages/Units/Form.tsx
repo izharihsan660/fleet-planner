@@ -7,10 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Site, Unit, VehicleCategory, VehicleCategoryOption } from '@/types';
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { limitOdometerInput } from '@/lib/odometer';
 
-const digitsToInteger = (value: string): number => parseInt(value.replace(/\D/g, '') || '0', 10);
+const digitsToInteger = (value: string): number => parseInt(limitOdometerInput(value) || '0', 10);
 const digitsToOptionalInteger = (value: string): number | '' => {
-    const digits = value.replace(/\D/g, '');
+    const digits = limitOdometerInput(value);
 
     return digits === '' ? '' : parseInt(digits, 10);
 };

@@ -103,6 +103,23 @@ class UnitStatusRulesTest extends TestCase
         $this->assertSame(1000, $inactiveUnit->refresh()->current_odo);
     }
 
+    public function test_unit_odometer_is_limited_to_six_digits(): void
+    {
+        $site = $this->createSite();
+        $admin = User::factory()->create(['role' => UserRole::Superadmin]);
+
+        $this->actingAs($admin)
+            ->post(route('units.store'), $this->unitData($site, ['current_odo' => 1234567]))
+            ->assertSessionHasErrors('current_odo');
+
+        $unit = $this->createUnit($site);
+
+        $this->actingAs($admin)
+            ->put(route('units.update', $unit), $this->unitData($site, ['current_odo' => 1000000]))
+            ->assertSessionHasErrors('current_odo');
+        $this->assertSame(1000, $unit->refresh()->current_odo);
+    }
+
     private function createSite(): Site
     {
         return Site::query()->create(['name' => 'Balikpapan', 'region' => 'Kalimantan']);

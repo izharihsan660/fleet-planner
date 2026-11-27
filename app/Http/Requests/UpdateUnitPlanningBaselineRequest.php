@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\UserRole;
 use App\Models\Unit;
 use App\Models\UnitPlanning;
+use App\Support\Odometer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -27,7 +28,7 @@ class UpdateUnitPlanningBaselineRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'last_done_km' => ['nullable', 'integer', 'min:0'],
+            'last_done_km' => ['nullable', 'integer', 'min:0', ...Odometer::rules()],
             'last_done_date' => ['nullable', 'required_without:next_due_date', 'date', 'before_or_equal:today'],
             'next_due_date' => ['nullable', 'required_without:last_done_date', 'date', 'after_or_equal:today'],
         ];

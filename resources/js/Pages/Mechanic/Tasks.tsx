@@ -9,6 +9,7 @@ import { maintenanceItemIcon } from '@/lib/maintenanceItemIcon';
 import { CalendarDays, CheckCircle2, CircleCheckBig, Gauge } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useServerToday } from '@/lib/serverDate';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type MechanicTask = {
     id: number;
@@ -143,7 +144,7 @@ export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
                             </div>
                             <div>
                                 <label htmlFor="completed_odo" className="mb-2 block text-lg font-semibold text-foreground">KM saat ini</label>
-                                <TextInput id="completed_odo" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.completed_odo} onChange={(event) => form.setData('completed_odo', event.target.value)} required autoFocus />
+                                <TextInput id="completed_odo" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.completed_odo} onChange={(event) => form.setData('completed_odo', limitOdometerInput(event.target.value))} required autoFocus />
                                 <InputError className="mt-2 text-base" message={form.errors.completed_odo} />
                             </div>
                             <Button disabled={form.processing} className="min-h-14 w-full rounded-2xl text-lg font-bold">Simpan</Button>

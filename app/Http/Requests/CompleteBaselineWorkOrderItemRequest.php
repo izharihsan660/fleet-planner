@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\UserRole;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
+use App\Support\Odometer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +39,7 @@ class CompleteBaselineWorkOrderItemRequest extends FormRequest
         // Riwayat penggantian sebelumnya opsional: siklus berikutnya dihitung
         // dari penyelesaian sekarang. Kalau riwayat diisi, penyelesaian tetap
         // tidak boleh lebih awal/lebih kecil dari riwayat itu.
-        $completedOdoRules = ['required', 'integer', 'min:0'];
+        $completedOdoRules = ['required', 'integer', 'min:0', ...Odometer::rules()];
         $completedDateRules = ['required', 'date', 'before_or_equal:today'];
 
         if ($this->filled('last_done_km')) {
@@ -50,7 +51,7 @@ class CompleteBaselineWorkOrderItemRequest extends FormRequest
         }
 
         return [
-            'last_done_km' => ['nullable', 'integer', 'min:0'],
+            'last_done_km' => ['nullable', 'integer', 'min:0', ...Odometer::rules()],
             'last_done_date' => ['nullable', 'date', 'before_or_equal:today'],
             'completed_odo' => $completedOdoRules,
             'completed_date' => $completedDateRules,

@@ -565,6 +565,29 @@ class InspectionInputTest extends TestCase
         $this->assertSame('on_hold', $item->refresh()->status);
     }
 
+    public function test_km_input_is_limited_to_six_digits_like_the_speedometer(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 999000));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 1000000,
+        ])->assertSessionHasErrors(['odometer' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.']);
+
+        $this->assertSame(999000, $unit->refresh()->current_odo);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 999999,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(999999, $unit->refresh()->current_odo);
+    }
+
     private function unitPayload(int $siteId, int $currentOdo = 0, bool $hasOdometerReading = true): array
     {
         return [

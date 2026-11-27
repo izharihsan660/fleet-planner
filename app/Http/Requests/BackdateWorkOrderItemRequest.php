@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\UserRole;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
+use App\Support\Odometer;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,7 +40,7 @@ class BackdateWorkOrderItemRequest extends FormRequest
         $minimumOdometer = $item instanceof WorkOrderItem && ($item->unitPlanning?->isBaselineMissing() ?? true) ? 1 : 0;
 
         return [
-            'completed_odo' => ['required', 'integer', 'min:'.$minimumOdometer],
+            'completed_odo' => ['required', 'integer', 'min:'.$minimumOdometer, ...Odometer::rules()],
             'completed_date' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['required', 'string', 'max:1000'],
         ];
