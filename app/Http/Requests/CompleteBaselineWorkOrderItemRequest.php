@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\UserRole;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
+use App\Support\Odometer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -35,11 +36,25 @@ class CompleteBaselineWorkOrderItemRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Riwayat penggantian sebelumnya opsional: siklus berikutnya dihitung
+        // dari penyelesaian sekarang. Kalau riwayat diisi, penyelesaian tetap
+        // tidak boleh lebih awal/lebih kecil dari riwayat itu.
+        $completedOdoRules = ['required', 'integer', 'min:0', ...Odometer::rules()];
+        $completedDateRules = ['required', 'date', 'before_or_equal:today'];
+
+        if ($this->filled('last_done_km')) {
+            $completedOdoRules[] = 'gte:last_done_km';
+        }
+
+        if ($this->filled('last_done_date')) {
+            $completedDateRules[] = 'after_or_equal:last_done_date';
+        }
+
         return [
-            'last_done_km' => ['required', 'integer', 'min:0'],
-            'last_done_date' => ['required', 'date', 'before_or_equal:today'],
-            'completed_odo' => ['required', 'integer', 'min:0', 'gte:last_done_km'],
-            'completed_date' => ['required', 'date', 'after_or_equal:last_done_date', 'before_or_equal:today'],
+            'last_done_km' => ['nullable', 'integer', 'min:0', ...Odometer::rules()],
+            'last_done_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'completed_odo' => $completedOdoRules,
+            'completed_date' => $completedDateRules,
             'notes' => ['nullable', 'string'],
         ];
     }

@@ -91,7 +91,7 @@ class ManualProjectionExportTest extends TestCase
         $spreadsheet = $this->download(User::factory()->create(['role' => UserRole::SpvHo]));
         $detail = $spreadsheet->getSheetByName('Detail');
         $this->assertSame(3, $detail->getHighestRow());
-        $this->assertSame('Lewat Due', $detail->getCell('G2')->getValue());
+        $this->assertSame('Lewat Jatuh Tempo', $detail->getCell('G2')->getValue());
         $this->assertSame(1, $detail->getCell('H2')->getValue());
         $this->assertSame('Des 2026', $detail->getCell('G3')->getValue());
         $summary = $spreadsheet->getSheetByName('Rekap');

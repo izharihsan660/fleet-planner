@@ -14,11 +14,11 @@ export default function Edit({
         <AuthenticatedLayout
             header={
                 <h2 className="text-xl font-semibold leading-tight text-foreground">
-                    Profile
+                    Profil
                 </h2>
             }
         >
-            <Head title="Profile" />
+            <Head title="Profil" />
 
             <div className="py-10">
                 <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">

@@ -62,7 +62,7 @@ class OverdueScheduleRetentionTest extends TestCase
 
         $this->assertSame('in_progress', $card['phase']);
         $this->assertContains('Sedang dikerjakan', $labels);
-        $this->assertContains('Overdue', $labels);
+        $this->assertContains('Terlambat', $labels);
         $this->assertNotContains('Belum ada tindakan', $labels);
 
         $workListItem = collect($this->actingAs($planner)
@@ -230,7 +230,7 @@ class OverdueScheduleRetentionTest extends TestCase
 
         $this->assertSame('in_progress', $item->refresh()->status);
         $card = $this->boardSnapshot($planner)['in_progress']->firstWhere('id', $item->id);
-        $this->assertContains('Overdue', collect($card['badges'])->pluck('label'));
+        $this->assertContains('Terlambat', collect($card['badges'])->pluck('label'));
         $workListItem = collect($this->actingAs($planner)->get(route('work-list.index'))->assertOk()->inertiaProps('items'))->firstWhere('id', $item->id);
         $this->assertTrue($workListItem['is_overdue']);
     }

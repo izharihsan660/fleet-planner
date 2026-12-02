@@ -384,8 +384,8 @@ class WorkOrderActionWorkflowTest extends TestCase
         $pageSource = file_get_contents(resource_path('js/Pages/WorkOrders/Show.tsx'));
 
         $this->assertStringContainsString('Alasan penolakan:', $pageSource);
-        $this->assertStringContainsString('Submit Ulang Replace', $pageSource);
-        $this->assertStringContainsString('Submit Ulang Postpone', $pageSource);
+        $this->assertStringContainsString('Ajukan Ulang Penggantian', $pageSource);
+        $this->assertStringContainsString('Ajukan Ulang Penundaan', $pageSource);
     }
 
     public function test_planner_area_can_resubmit_rejected_postpone_with_revised_schedule(): void
@@ -440,10 +440,16 @@ class WorkOrderActionWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($spv)
-            ->post(route('work-orders.reject', $workOrder), ['reason' => 'Data pengajuan belum lengkap.'])
+            ->post(route('work-orders.reject', $workOrder), ['reason' => ' '])
+            ->assertSessionHasErrors('reason');
+        $this->assertNotSame('rejected', $item->refresh()->status, 'Penolakan tanpa alasan tidak boleh tersimpan.');
+
+        $this->actingAs($spv)
+            ->post(route('work-orders.reject', $workOrder), ['reason' => 'Jadwal bentrok dengan proyek'])
             ->assertRedirect(route('work-orders.index'));
 
         $this->assertSame('rejected', $item->refresh()->status);
+        $this->assertSame('Jadwal bentrok dengan proyek', $item->notes);
         $this->assertSame('open', $workOrder->refresh()->status);
     }
 
@@ -1060,6 +1066,30 @@ class WorkOrderActionWorkflowTest extends TestCase
 
         $this->assertSame('on_hold', $item->refresh()->status);
         $this->assertTrue($planning->refresh()->isBaselineMissing());
+    }
+
+    public function test_complete_now_without_history_starts_the_cycle_from_this_completion(): void
+    {
+        [$site, $unit, $planning] = $this->makePlanningContext(75000);
+        $planning->update(['last_done_km' => 0, 'last_done_date' => null, 'next_due_date' => null]);
+        $planner = User::factory()->create(['role' => UserRole::PlannerArea, 'site_id' => $site->id]);
+        [$workOrder, $item] = $this->makeWorkOrder($unit, $planning, $planner);
+        $planningItem = $planning->planningItem()->firstOrFail();
+
+        $this->actingAs($planner)
+            ->post(route('work-orders.items.complete-with-baseline', [$workOrder, $item]), [
+                'completed_odo' => 75000,
+                'completed_date' => today()->toDateString(),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('work-orders.show', $workOrder));
+
+        $this->assertSame('complete', $item->refresh()->status);
+        $this->assertNull($item->baseline_last_done_km);
+        $planning->refresh();
+        $this->assertSame(75000, $planning->last_done_km);
+        $this->assertSame(75000 + $planningItem->interval_km, $planning->next_due_km);
+        $this->assertSame(today()->toDateString(), $planning->last_done_date->toDateString());
     }
 
     public function test_mechanic_cannot_set_baseline_and_complete_from_work_order(): void

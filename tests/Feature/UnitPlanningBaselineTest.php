@@ -434,14 +434,13 @@ class UnitPlanningBaselineTest extends TestCase
         $formSource = file_get_contents(resource_path('js/Components/UnitPlanningBaselineForm.tsx'));
         $historySource = file_get_contents(resource_path('js/Pages/Units/History.tsx'));
 
-        $this->assertStringContainsString('Kapan Terakhir Diganti (Tanggal)', $formSource);
-        $this->assertStringContainsString('KM Saat Diganti (opsional)', $formSource);
-        $this->assertStringContainsString('Due Date', $formSource);
-        $this->assertStringContainsString('Due dihitung otomatis dari interval', $formSource);
-        $this->assertStringContainsString('Tanggal terakhir diganti akan diestimasi sistem', $formSource);
-        $this->assertStringContainsString('Due Date manual akan dipakai (tidak dihitung dari interval)', $formSource);
+        // Form hanya menanyakan kapan diganti berikutnya; riwayat tidak ditanyakan.
+        $this->assertStringContainsString('Ganti berikutnya kapan?', $formSource);
+        $this->assertStringContainsString("useForm<UnitPlanningBaselineFormData>({ next_due_date: '' })", $formSource);
+        $this->assertStringNotContainsString('last_done_date', $formSource);
+        $this->assertStringNotContainsString('last_done_km', $formSource);
         $this->assertStringContainsString('>Estimasi</StatusBadge>', $historySource);
-        $this->assertStringContainsString('>Due Manual</StatusBadge>', $historySource);
+        $this->assertStringContainsString('>Jatuh Tempo Manual</StatusBadge>', $historySource);
     }
 
     public function test_baseline_rejects_when_last_done_date_and_due_date_are_both_empty(): void
@@ -453,8 +452,8 @@ class UnitPlanningBaselineTest extends TestCase
                 'last_done_km' => 25000,
             ])
             ->assertSessionHasErrors([
-                'last_done_date' => 'Isi Tanggal Terakhir atau Due Date.',
-                'next_due_date' => 'Isi Tanggal Terakhir atau Due Date.',
+                'last_done_date' => 'Isi Tanggal Terakhir atau Tanggal Jatuh Tempo.',
+                'next_due_date' => 'Isi Tanggal Terakhir atau Tanggal Jatuh Tempo.',
             ]);
 
         $this->assertNull($unitPlanning->refresh()->last_done_date);
@@ -469,7 +468,7 @@ class UnitPlanningBaselineTest extends TestCase
                 'next_due_date' => today()->subDay()->toDateString(),
             ])
             ->assertSessionHasErrors([
-                'next_due_date' => 'Due Date tidak boleh di masa lalu.',
+                'next_due_date' => 'Tanggal jatuh tempo tidak boleh di masa lalu.',
             ]);
 
         $this->assertNull($unitPlanning->refresh()->last_done_date);

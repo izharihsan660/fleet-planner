@@ -45,14 +45,14 @@ class HighUsageController extends Controller
     {
         $service->takeAction($flag, $request->user(), $request->validated('action'));
 
-        return $this->actionResponse($flag, $guard, 'Tindak lanjut High Usage berhasil disimpan.');
+        return $this->actionResponse($flag, $guard, 'Tindak lanjut Pemakaian Tinggi berhasil disimpan.');
     }
 
     public function submitSchedule(SubmitHighUsageScheduleRequest $request, HighUsageFlag $flag, HighUsageService $service, WorkOrderItemGuard $guard): RedirectResponse
     {
         $service->takeAction($flag, $request->user(), 'scheduled', $request->validated());
 
-        return $this->actionResponse($flag, $guard, 'Jadwal baru High Usage berhasil diajukan.');
+        return $this->actionResponse($flag, $guard, 'Jadwal baru Pemakaian Tinggi berhasil diajukan.');
     }
 
     private function actionResponse(HighUsageFlag $flag, WorkOrderItemGuard $guard, string $successMessage): RedirectResponse
@@ -64,7 +64,7 @@ class HighUsageController extends Controller
         $flag->loadMissing('unit', 'planningItem', 'unitPlanning');
         $blockingItem = $guard->findBlockingItem($flag->unitPlanning);
         $message = sprintf(
-            'Tidak ada task baru dibuat: %s pada %s sudah punya task aktif (status: %s). Flag High Usage ditandai selesai.',
+            'Tidak ada tugas baru dibuat: %s pada %s sudah punya tugas aktif (status: %s). Penanda Pemakaian Tinggi ditandai selesai.',
             $flag->planningItem->name,
             $flag->unit->current_plate,
             $blockingItem?->status ?? 'tidak diketahui',

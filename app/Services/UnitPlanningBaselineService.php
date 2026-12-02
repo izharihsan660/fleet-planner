@@ -24,7 +24,7 @@ class UnitPlanningBaselineService
         ?CarbonImmutable $targetDueDate = null,
     ): UnitPlanning {
         if ($lastDoneDate === null && $targetDueDate === null) {
-            throw new InvalidArgumentException('Tanggal terakhir atau due date wajib diisi.');
+            throw new InvalidArgumentException('Tanggal terakhir atau tanggal jatuh tempo wajib diisi.');
         }
 
         [$unitPlanning, $activeItemUpdated] = DB::transaction(function () use ($unitPlanning, $lastDoneKm, $lastDoneDate, $targetDueDate): array {
@@ -41,7 +41,7 @@ class UnitPlanningBaselineService
 
             if ($lastDoneDate === null) {
                 if ($targetDueDate === null) {
-                    throw new InvalidArgumentException('Due date wajib diisi untuk baseline estimasi.');
+                    throw new InvalidArgumentException('Tanggal jatuh tempo wajib diisi untuk data awal estimasi.');
                 }
 
                 $lastDoneDate = $targetDueDate->subDays($interval['interval_days']);

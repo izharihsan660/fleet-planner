@@ -27,7 +27,7 @@ class BackdateCompletionController extends Controller
         $this->authorizeSuperadmin($request);
         $this->abortIfItemDoesNotBelongToWorkOrder($wo, $item);
 
-        abort_if($item->status === 'complete', 422, 'Item work order ini sudah selesai.');
+        abort_if($item->status === 'complete', 422, 'Item perintah kerja ini sudah selesai.');
 
         $item->load(['planningItem:id,name', 'unitPlanning:id,last_done_km,last_done_date']);
         $wo->load(['unit:id,current_plate,current_odo', 'site:id,name']);
@@ -41,7 +41,7 @@ class BackdateCompletionController extends Controller
             ],
             'item' => [
                 'id' => $item->id,
-                'item_name' => $item->planningItem?->name ?? 'Item maintenance',
+                'item_name' => $item->planningItem?->name ?? 'Item perawatan',
                 'status' => $item->status,
                 'last_done_date' => $item->unitPlanning?->last_done_date?->toDateString(),
                 'last_done_km' => $item->unitPlanning?->last_done_km,
@@ -59,8 +59,8 @@ class BackdateCompletionController extends Controller
     ): RedirectResponse {
         $this->abortIfItemDoesNotBelongToWorkOrder($wo, $item);
 
-        abort_if($item->status === 'complete', 422, 'Item work order ini sudah selesai.');
-        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Baseline item belum diisi. Isi baseline sebelum mengoreksi tanggal selesai.');
+        abort_if($item->status === 'complete', 422, 'Item perintah kerja ini sudah selesai.');
+        abort_unless($item->unitPlanning?->isDueEligible() ?? false, 422, 'Data awal item belum diisi. Isi data awal sebelum mengoreksi tanggal selesai.');
 
         $completedDate = CarbonImmutable::parse($request->validated('completed_date'));
 

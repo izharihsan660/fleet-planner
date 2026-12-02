@@ -9,6 +9,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BackdateThresholds, PageProps } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { useServerToday } from '@/lib/serverDate';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type BackdateWorkOrder = {
     id: number;
@@ -26,9 +28,10 @@ type BackdateItem = {
 };
 
 export default function BackdateCompletion({ workOrder, item, backdateThresholds }: PageProps<{ workOrder: BackdateWorkOrder; item: BackdateItem; backdateThresholds: BackdateThresholds }>) {
+    const serverToday = useServerToday();
     const { data, setData, post, processing, errors } = useForm({
         completed_odo: String(workOrder.current_odo),
-        completed_date: new Date().toISOString().slice(0, 10),
+        completed_date: serverToday,
         notes: '',
     });
 
@@ -44,7 +47,7 @@ export default function BackdateCompletion({ workOrder, item, backdateThresholds
             <div className="py-10">
                 <div className="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
                     <Link href={route('work-orders.show', workOrder.id)}>
-                        <SecondaryButton>Kembali ke WO</SecondaryButton>
+                        <SecondaryButton>Kembali ke PK</SecondaryButton>
                     </Link>
 
                     <Card>
@@ -78,16 +81,15 @@ export default function BackdateCompletion({ workOrder, item, backdateThresholds
 
                                 <div>
                                     <label htmlFor="completed_odo" className="mb-1 block text-sm font-medium text-foreground">KM saat pekerjaan dilakukan</label>
-                                    <TextInput id="completed_odo" type="number" min="0" className="w-full" value={data.completed_odo} onChange={(event) => setData('completed_odo', event.target.value)} />
+                                    <TextInput id="completed_odo" type="number" min="0" className="w-full" value={data.completed_odo} onChange={(event) => setData('completed_odo', limitOdometerInput(event.target.value))} />
                                     <InputError message={errors.completed_odo} className="mt-1" />
                                 </div>
 
                                 <div>
                                     <label htmlFor="notes" className="mb-1 block text-sm font-medium text-foreground">
-                                        Alasan koreksi (minimal {backdateThresholds.extended_note_min_length} karakter)
+                                        Alasan koreksi
                                     </label>
                                     <Textarea id="notes" className="w-full" rows={4} value={data.notes} onChange={(event) => setData('notes', event.target.value)} />
-                                    <p className="mt-1 text-xs text-muted-foreground">{data.notes.trim().length} karakter</p>
                                     <InputError message={errors.notes} className="mt-1" />
                                 </div>
 

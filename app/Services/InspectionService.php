@@ -193,13 +193,15 @@ class InspectionService
                     return false;
                 }
 
-                if ($planning->isBaselineMissing()) {
+                // Sama dengan pemicu: KM yang tidak lengkap tidak membuat tugas
+                // usang selama tanggal jatuh temponya masih jadi acuan.
+                if (! $planning->isDueEligible()) {
                     return true;
                 }
 
-                $kmDueSoon = $planning->next_due_km !== null
+                $kmDueSoon = $planning->isDueByKm()
                     && $unit->current_odo >= ($planning->next_due_km - $warningKm);
-                $dateDueSoon = $planning->next_due_date !== null
+                $dateDueSoon = $planning->isDueByDate()
                     && $today->greaterThanOrEqualTo(CarbonImmutable::parse($planning->next_due_date)->subDays($warningDays));
 
                 return ! ($kmDueSoon || $dateDueSoon);

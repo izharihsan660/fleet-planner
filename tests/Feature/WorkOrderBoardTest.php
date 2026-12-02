@@ -46,6 +46,28 @@ class WorkOrderBoardTest extends TestCase
         $this->assertDatabaseMissing('work_order_items', ['unit_planning_id' => $outsidePlanning->id]);
     }
 
+    /**
+     * KM yang tidak lengkap tidak menyembunyikan item: tanggal jatuh tempo
+     * tetap dipakai sebagai acuan Ancang-ancang, dan KM placeholder diabaikan.
+     */
+    public function test_preview_uses_due_date_when_km_baseline_is_incomplete(): void
+    {
+        $admin = $this->adminSite();
+        $unit = $this->unit($admin->site_id, 10000, 100);
+        $dateOnly = $this->planning($unit, 'Service tanpa KM', 20000, today()->addDays(10)->toDateString());
+        $dateOnly->update(['last_done_km' => 0]);
+        $placeholderKm = $this->planning($unit, 'Service KM placeholder', 10100, today()->addDays(40)->toDateString());
+        $placeholderKm->update(['last_done_km' => 0]);
+
+        $response = $this->actingAs($admin)->get(route('work-orders.index'))->assertOk();
+        $preparation = collect($response->inertiaProps('boardColumns.preparation.data'))->keyBy('id');
+        $previewIds = $preparation->keys()->merge(collect($response->inertiaProps('boardColumns.upcoming.data'))->pluck('id'));
+
+        $this->assertTrue($preparation->has($dateOnly->id), 'Item dengan tanggal jatuh tempo tetap tampil walau KM tidak lengkap.');
+        $this->assertNull($preparation[$dateOnly->id]['next_due_km'], 'KM placeholder tidak ditampilkan.');
+        $this->assertFalse($previewIds->contains($placeholderKm->id), 'KM placeholder tidak boleh jadi acuan.');
+    }
+
     public function test_work_order_board_paginates_each_status_column_to_twenty_items(): void
     {
         $admin = $this->adminSite();
@@ -563,6 +585,7 @@ class WorkOrderBoardTest extends TestCase
         $pageSource = file_get_contents(resource_path('js/Pages/WorkOrders/Index.tsx'));
 
         $this->assertStringNotContainsString('WO #', $pageSource);
+        $this->assertStringNotContainsString('PK #', $pageSource);
         $this->assertStringContainsString('Unit ini juga punya {item.other_active_items_count} item lain yang perlu ditindak', $pageSource);
         $this->assertStringContainsString("route('work-orders.show', item.work_order_id)", $pageSource);
     }
@@ -1017,7 +1040,7 @@ class WorkOrderBoardTest extends TestCase
         $this->assertSame('postpone', $postponeItem->refresh()->status);
 
         $this->actingAs($planner)
-            ->post(route('work-order-items.blocked', $blockedItem), ['reason' => 'Menunggu part'])
+            ->post(route('work-order-items.blocked', $blockedItem), ['reason' => 'Menunggu suku cadang'])
             ->assertRedirect();
 
         $this->assertSame('blocked', $blockedItem->refresh()->status);
@@ -1330,7 +1353,8 @@ class WorkOrderBoardTest extends TestCase
 
         $this->assertStringContainsString('placeholder="Cari unit atau item, misal: KT 8473 atau Service B"', $pageSource);
         $this->assertStringContainsString('onChange={(event) => setSearch(event.target.value)}', $pageSource);
-        $this->assertStringContainsString('}, 300);', $pageSource);
+        $this->assertStringContainsString('useDebouncedApply(applyFilters, search);', $pageSource);
+        $this->assertStringContainsString('delayMs = 300', file_get_contents(resource_path('js/Components/FilterControls.tsx')));
         $this->assertStringContainsString("only: ['boardColumns', 'filters']", $pageSource);
         $this->assertStringContainsString("title: `Tidak ada hasil untuk '\${appliedSearch}'`", $pageSource);
         $this->assertStringContainsString('search: search || undefined', $pageSource);

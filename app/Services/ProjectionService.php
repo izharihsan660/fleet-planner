@@ -91,6 +91,7 @@ class ProjectionService
                     ->applicable()
                     ->with('planningItem:id,name,interval_km,interval_days'),
             ])
+            ->where('status', '!=', 'inactive')
             ->when($regionId !== null, fn ($query) => $query->whereHas('site', fn ($siteQuery) => $siteQuery->where('region_id', $regionId)))
             ->when($siteId !== null, fn ($query) => $query->where('site_id', $siteId))
             ->orderBy('current_plate')

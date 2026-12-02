@@ -15,7 +15,7 @@ class UnitSiteTransferController extends Controller
     public function store(StoreUnitSiteTransferRequest $request, Unit $unit, FleetNotificationService $notifications): RedirectResponse
     {
         if ($unit->siteTransfers()->where('status', 'pending')->exists()) {
-            return back()->withErrors(['to_site_id' => 'Unit ini masih punya pengajuan pindah site yang menunggu approval.']);
+            return back()->withErrors(['to_site_id' => 'Unit ini masih punya pengajuan pindah lokasi yang menunggu persetujuan.']);
         }
 
         $transfer = UnitSiteTransfer::query()->create([
@@ -30,7 +30,7 @@ class UnitSiteTransferController extends Controller
 
         $notifications->unitSiteTransferRequested($transfer->refresh());
 
-        return back()->with('status', 'Pengajuan pindah site dikirim ke Spv HO.');
+        return back()->with('status', 'Pengajuan pindah lokasi dikirim ke Spv HO.');
     }
 
     public function approve(DecideUnitSiteTransferRequest $request, UnitSiteTransfer $transfer, FleetNotificationService $notifications): RedirectResponse
@@ -59,7 +59,7 @@ class UnitSiteTransferController extends Controller
             $notifications->unitSiteTransferApproved($transfer->refresh(), $oldSiteId, $newSiteId);
         });
 
-        return back()->with('status', 'Pindah site disetujui.');
+        return back()->with('status', 'Pindah lokasi disetujui.');
     }
 
     public function reject(DecideUnitSiteTransferRequest $request, UnitSiteTransfer $transfer): RedirectResponse
@@ -75,6 +75,6 @@ class UnitSiteTransferController extends Controller
             'decision_reason' => $request->validated('decision_reason'),
         ]);
 
-        return back()->with('status', 'Pindah site ditolak.');
+        return back()->with('status', 'Pindah lokasi ditolak.');
     }
 }

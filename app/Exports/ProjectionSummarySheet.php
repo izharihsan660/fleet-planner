@@ -32,7 +32,7 @@ class ProjectionSummarySheet implements FromArray, ShouldAutoSize, WithStyles, W
         $this->rows = [
             ...array_map(fn (string $line): array => [$line], $info),
             [$ungroupedCount > 0 ? $ungroupedCount.' unit belum dikelompokkan' : null],
-            ['Kelompok Model', 'Item', 'Lewat Due', 'Tanpa Tanggal', ...array_values($months), 'Total'],
+            ['Kelompok Model', 'Item', 'Lewat Jatuh Tempo', 'Tanpa Tanggal', ...array_values($months), 'Total'],
         ];
         $this->headerRow = count($this->rows);
         $buckets = ['overdue', 'undated', ...array_keys($months)];

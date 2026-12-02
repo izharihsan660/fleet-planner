@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\InspectionLog;
+use App\Support\Odometer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreInspectionRequest extends FormRequest
@@ -26,7 +27,7 @@ class StoreInspectionRequest extends FormRequest
     {
         return [
             'unit_id' => ['required', 'exists:units,id'],
-            'odometer' => ['required', 'integer', 'min:0'],
+            'odometer' => ['required', 'integer', 'min:0', ...Odometer::rules()],
             'inspection_date' => ['required', 'date', 'before_or_equal:today'],
         ];
     }

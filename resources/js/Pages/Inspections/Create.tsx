@@ -10,6 +10,7 @@ import { PageProps, Unit } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Gauge, MapPin } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type ResourceCollection<T> = T[] | { data: T[] };
 
@@ -20,7 +21,7 @@ type FlashProps = {
 };
 
 const collectionData = <T,>(collection: ResourceCollection<T>): T[] => (Array.isArray(collection) ? collection : collection.data);
-const digitsToInteger = (value: string): number => parseInt(value.replace(/\D/g, '') || '0', 10);
+const digitsToInteger = (value: string): number => parseInt(limitOdometerInput(value) || '0', 10);
 
 function SuccessNotice({ show }: { show: boolean }) {
     if (!show) {
@@ -99,7 +100,7 @@ function MechanicInputKm({ units, today }: { units: Unit[]; today: string }) {
                                             <p className="text-2xl font-bold leading-tight text-foreground">{unit.current_plate}</p>
                                             <div className="mt-2 flex items-center gap-2 text-base text-muted-foreground">
                                                 <MapPin className="size-5" />
-                                                <span>{unit.site?.name ?? 'Site belum diisi'}</span>
+                                                <span>{unit.site?.name ?? 'Lokasi belum diisi'}</span>
                                             </div>
                                             <p className="mt-3 text-base text-muted-foreground">KM terakhir: <span className="font-bold text-foreground">{unit.current_odo.toLocaleString('id-ID')}</span></p>
                                         </div>
@@ -122,7 +123,7 @@ function MechanicInputKm({ units, today }: { units: Unit[]; today: string }) {
                                     </div>
                                     <div>
                                         <label htmlFor="odometer" className="mb-2 block text-lg font-semibold text-foreground">KM sekarang</label>
-                                        <TextInput id="odometer" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.odometer} onChange={(event) => form.setData('odometer', event.target.value)} required autoFocus />
+                                        <TextInput id="odometer" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.odometer} onChange={(event) => form.setData('odometer', limitOdometerInput(event.target.value))} required autoFocus />
                                         <InputError className="mt-2 text-base" message={form.errors.odometer} />
                                     </div>
                                     <Button disabled={form.processing} className="min-h-14 w-full rounded-2xl text-lg font-bold">Simpan</Button>
@@ -143,7 +144,7 @@ function DefaultInputKm({ units, today, minimumInspectionData }: { units: Unit[]
     const hasInsufficientData = selectedUnit ? (selectedUnit.inspection_logs_count ?? 0) < minimumInspectionData : false;
     const submit = (event: FormEvent) => { event.preventDefault(); form.post(route('inspections.store')); };
 
-    return <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Input KM Harian</h2>}><Head title="Input KM Harian" /><div className="py-10"><div className="mx-auto max-w-3xl sm:px-6 lg:px-8"><Card><CardContent><form onSubmit={submit} className="space-y-6"><div className="space-y-2"><InputLabel htmlFor="unit_id" value="Unit" /><Select value={String(form.data.unit_id)} onValueChange={(value) => { const unit = units.find((item) => item.id === Number(value)); form.setData((data) => ({ ...data, unit_id: Number(value), odometer: unit?.current_odo ?? data.odometer })); }}><SelectTrigger id="unit_id"><SelectValue placeholder="Pilih unit" /></SelectTrigger><SelectContent>{units.map((unit) => <SelectItem key={unit.id} value={String(unit.id)}>{unit.current_plate} - {unit.site?.name}</SelectItem>)}</SelectContent></Select><InputError message={form.errors.unit_id} /></div>{selectedUnit && <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground"><p>ODO saat ini: <span className="font-semibold text-foreground">{selectedUnit.current_odo.toLocaleString('id-ID')}</span></p><p>Rata-rata KM/hari: <span className="font-semibold text-foreground">{selectedUnit.avg_km_per_day?.toLocaleString('id-ID') ?? '-'}</span></p></div>}{hasInsufficientData && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">Data inspeksi unit ini masih kurang dari threshold ({minimumInspectionData} data), rata-rata pemakaian belum akurat.</div>}<div className="grid gap-6 sm:grid-cols-2"><div className="space-y-2"><InputLabel htmlFor="inspection_date" value="Tanggal Inspeksi" /><TextInput id="inspection_date" type="date" max={today} className="block w-full" value={form.data.inspection_date} onChange={(event) => form.setData('inspection_date', event.target.value)} required /><InputError message={form.errors.inspection_date} /></div><div className="space-y-2"><InputLabel htmlFor="odometer" value="Odometer" /><TextInput id="odometer" type="text" inputMode="numeric" pattern="[0-9]*" min="0" className="block w-full" value={String(form.data.odometer)} onChange={(event) => form.setData('odometer', digitsToInteger(event.target.value))} required /><InputError message={form.errors.odometer} /></div></div><div className="flex items-center gap-3"><PrimaryButton disabled={form.processing}>Simpan KM</PrimaryButton><Link href={route('inspections.index')} className="text-sm text-muted-foreground hover:text-foreground">Lihat Log</Link></div></form></CardContent></Card></div></div></AuthenticatedLayout>;
+    return <AuthenticatedLayout header={<h2 className="text-xl font-semibold leading-tight text-foreground">Input KM Harian</h2>}><Head title="Input KM Harian" /><div className="py-10"><div className="mx-auto max-w-3xl sm:px-6 lg:px-8"><Card><CardContent><form onSubmit={submit} className="space-y-6"><div className="space-y-2"><InputLabel htmlFor="unit_id" value="Unit" /><Select value={String(form.data.unit_id)} onValueChange={(value) => { const unit = units.find((item) => item.id === Number(value)); form.setData((data) => ({ ...data, unit_id: Number(value), odometer: unit?.current_odo ?? data.odometer })); }}><SelectTrigger id="unit_id"><SelectValue placeholder="Pilih unit" /></SelectTrigger><SelectContent>{units.map((unit) => <SelectItem key={unit.id} value={String(unit.id)}>{unit.current_plate} - {unit.site?.name}</SelectItem>)}</SelectContent></Select><InputError message={form.errors.unit_id} /></div>{selectedUnit && <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground"><p>KM saat ini: <span className="font-semibold text-foreground">{selectedUnit.current_odo.toLocaleString('id-ID')}</span></p><p>Rata-rata KM/hari: <span className="font-semibold text-foreground">{selectedUnit.avg_km_per_day?.toLocaleString('id-ID') ?? '-'}</span></p></div>}{hasInsufficientData && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">Data inspeksi unit ini masih kurang dari threshold ({minimumInspectionData} data), rata-rata pemakaian belum akurat.</div>}<div className="grid gap-6 sm:grid-cols-2"><div className="space-y-2"><InputLabel htmlFor="inspection_date" value="Tanggal Inspeksi" /><TextInput id="inspection_date" type="date" max={today} className="block w-full" value={form.data.inspection_date} onChange={(event) => form.setData('inspection_date', event.target.value)} required /><InputError message={form.errors.inspection_date} /></div><div className="space-y-2"><InputLabel htmlFor="odometer" value="Odometer" /><TextInput id="odometer" type="text" inputMode="numeric" pattern="[0-9]*" min="0" className="block w-full" value={String(form.data.odometer)} onChange={(event) => form.setData('odometer', digitsToInteger(event.target.value))} required /><InputError message={form.errors.odometer} /></div></div><div className="flex items-center gap-3"><PrimaryButton disabled={form.processing}>Simpan KM</PrimaryButton><Link href={route('inspections.index')} className="text-sm text-muted-foreground hover:text-foreground">Lihat Riwayat</Link></div></form></CardContent></Card></div></div></AuthenticatedLayout>;
 }
 
 export default function Create({ auth, units, today, minimumInspectionData }: PageProps<{ units: ResourceCollection<Unit>; today: string; minimumInspectionData: number }>) {
