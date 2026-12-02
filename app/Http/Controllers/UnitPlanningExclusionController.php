@@ -23,7 +23,7 @@ class UnitPlanningExclusionController extends Controller
         );
 
         return back()->with('status', $request->boolean('is_excluded')
-            ? 'Planning item ditandai Tidak Berlaku.'
-            : 'Planning item diaktifkan kembali.');
+            ? 'Item perawatan ditandai Tidak Berlaku.'
+            : 'Item perawatan diaktifkan kembali.');
     }
 }

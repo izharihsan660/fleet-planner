@@ -30,6 +30,6 @@ class UnitPlanningBaselineController extends Controller
             filled($nextDueDate) ? CarbonImmutable::parse($nextDueDate) : null,
         );
 
-        return back()->with('status', 'Baseline item berhasil disimpan. Perhitungan due sudah diaktifkan.');
+        return back()->with('status', 'Data awal item berhasil disimpan. Perhitungan jatuh tempo sudah diaktifkan.');
     }
 }

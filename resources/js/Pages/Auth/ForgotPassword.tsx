@@ -18,12 +18,10 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
     return (
         <GuestLayout>
-            <Head title="Forgot Password" />
+            <Head title="Lupa Kata Sandi" />
 
             <div className="mb-4 text-sm text-muted-foreground">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
+                Lupa kata sandi? Masukkan alamat email Anda, kami akan mengirim tautan untuk membuat kata sandi baru.
             </div>
 
             {status && (
@@ -47,7 +45,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <div className="mt-4 flex items-center justify-end">
                     <PrimaryButton className="ms-4" disabled={processing}>
-                        Email Password Reset Link
+                        Kirim Tautan Atur Ulang Kata Sandi
                     </PrimaryButton>
                 </div>
             </form>

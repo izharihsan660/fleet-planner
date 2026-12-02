@@ -22,7 +22,7 @@ type UnitFilters = {
 const STATUS_OPTIONS = [
     { value: 'active', label: 'Aktif' },
     { value: 'inactive', label: 'Tidak Aktif' },
-    { value: 'breakdown', label: 'Breakdown' },
+    { value: 'breakdown', label: 'Rusak' },
 ];
 
 // Select tidak menerima nilai kosong, jadi "semua" dipakai sebagai sentinel.
@@ -140,7 +140,7 @@ export default function Index({ auth, units, totalUnits, sites, vehicleCategorie
                                 </div>
                                 <div className="flex items-end gap-2 lg:col-span-3">
                                     <PrimaryButton>Cari</PrimaryButton>
-                                    {hasActiveFilter && <SecondaryButton type="button" onClick={reset}>Reset filter</SecondaryButton>}
+                                    {hasActiveFilter && <SecondaryButton type="button" onClick={reset}>Hapus filter</SecondaryButton>}
                                 </div>
                             </form>
                         </CardContent>
@@ -156,7 +156,7 @@ export default function Index({ auth, units, totalUnits, sites, vehicleCategorie
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    {['Plat Nomor', 'Lokasi', 'Customer', 'Tipe', 'Merk', 'Tahun', 'ODO', 'Status', 'Riwayat Plat', 'Aksi'].map((head) => (
+                                    {['Plat Nomor', 'Lokasi', 'Pelanggan', 'Tipe', 'Merk', 'Tahun', 'KM', 'Status', 'Riwayat Plat', 'Aksi'].map((head) => (
                                         <TableHead key={head}>
                                             {head}
                                         </TableHead>
@@ -169,8 +169,8 @@ export default function Index({ auth, units, totalUnits, sites, vehicleCategorie
                                         <TableCell className="font-medium text-foreground">
                                             {unit.current_plate}
                                             <div className="mt-1 flex gap-1">
-                                                {unit.is_warranty && <StatusBadge tone="warranty">Warranty</StatusBadge>}
-                                                {unit.status === 'breakdown' && <StatusBadge tone="danger">Breakdown</StatusBadge>}
+                                                {unit.is_warranty && <StatusBadge tone="warranty">Garansi</StatusBadge>}
+                                                {unit.status === 'breakdown' && <StatusBadge tone="danger">Rusak</StatusBadge>}
                                                 {unit.needs_document_verification && <StatusBadge tone="warning">Perlu Verifikasi Dokumen</StatusBadge>}
                                             </div>
                                         </TableCell>
@@ -180,17 +180,17 @@ export default function Index({ auth, units, totalUnits, sites, vehicleCategorie
                                         <TableCell>{unit.brand}</TableCell>
                                         <TableCell>{unit.year}</TableCell>
                                         <TableCell>{unit.current_odo.toLocaleString('id-ID')}</TableCell>
-                                        <TableCell>{{ active: 'Aktif', inactive: 'Tidak Aktif', breakdown: 'Breakdown' }[unit.status] ?? unit.status}</TableCell>
+                                        <TableCell>{{ active: 'Aktif', inactive: 'Tidak Aktif', breakdown: 'Rusak' }[unit.status] ?? unit.status}</TableCell>
                                         <TableCell>
                                             <Link className="text-sm font-medium text-primary hover:underline" href={route('units.history', unit.id)}>
-                                                Show History
+                                                Lihat Riwayat
                                             </Link>
                                         </TableCell>
                                         <TableCell>
                                             {canManage && (
                                                 <div className="flex flex-wrap gap-2">
                                                     <Link className="text-sm font-medium text-primary hover:underline" href={route('units.edit', unit.id)}>
-                                                        Edit
+                                                        Ubah
                                                     </Link>
                                                     <DangerButton onClick={() => destroy(unit)}>Hapus</DangerButton>
                                                 </div>

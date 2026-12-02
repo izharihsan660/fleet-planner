@@ -314,23 +314,23 @@ class ApprovalQueueTest extends TestCase
         ]);
 
         $this->assertStringContainsString('isActionPanelOpen', $pageSource);
-        $this->assertStringContainsString('Lanjutkan →', $pageSource);
+        $this->assertStringContainsString('Periksa & putuskan →', $pageSource);
         $this->assertStringContainsString('max-h-[70vh] overflow-y-auto', $pageSource);
         $this->assertStringContainsString('Item yang dipilih:', $pageSource);
-        $this->assertStringContainsString('{item.plate_number} — {item.item_name}', $pageSource);
+        $this->assertStringContainsString('itemName={item.item_name} plate={item.plate_number}', $pageSource);
         $this->assertStringContainsString('dan {hiddenVerificationCount} lainnya', $pageSource);
-        $this->assertStringContainsString('Tanggal Submit', $pageSource);
-        $this->assertStringContainsString('Due Date', $pageSource);
+        $this->assertStringContainsString('Tanggal pengajuan', $pageSource);
+        $this->assertStringContainsString('Jatuh tempo', $pageSource);
         $this->assertStringContainsString('line-through', $pageSource);
-        $this->assertStringContainsString('<StatusBadge tone="neutral">Baseline Belum Diisi</StatusBadge>', $pageSource);
+        $this->assertStringContainsString('<StatusBadge tone="neutral">Data Awal Belum Diisi</StatusBadge>', $pageSource);
         $this->assertStringContainsString('Mekanik & Jadwal', $pageSource);
-        $this->assertStringContainsString('Jadwal Pengerjaan', $pageSource);
+        $this->assertStringContainsString('Jadwal pengerjaan', $pageSource);
         $this->assertStringContainsString('Belum ditentukan', $pageSource);
-        $this->assertStringContainsString('<Card size="sm"', $pageSource);
-        $this->assertStringContainsString("blocked: 'Blocked'", $pageSource);
+        $this->assertStringContainsString('Kirim keputusan', $pageSource);
+        $this->assertStringContainsString("blocked: { tone: 'blocked', label: 'Menunggu Suku Cadang' }", $pageSource);
         $odometerSources->each(function (string $source): void {
             $this->assertStringContainsString('KM saat ini:', $source);
-            $this->assertStringContainsString('baseline belum lengkap', $source);
+            $this->assertStringContainsString('data awal belum lengkap', $source);
         });
     }
 
@@ -347,7 +347,7 @@ class ApprovalQueueTest extends TestCase
         $this->assertStringContainsString('dark:bg-orange-500/15', $sources);
         $this->assertStringContainsString('dark:bg-violet-500/15', $sources);
         $this->assertStringContainsString('dark:bg-green-500/15', $sources);
-        $this->assertStringContainsString('dark:text-indigo-200', $sources);
+        $this->assertStringContainsString('dark:text-sky-200', $sources);
     }
 
     public function test_batch_approve_works_for_multiple_items_across_regions(): void
@@ -479,6 +479,19 @@ class ApprovalQueueTest extends TestCase
             ->assertSessionHas('status', '5 item berhasil disetujui.');
 
         $this->assertSame(0, WorkOrderItem::query()->whereIn('id', $itemIds)->whereIn('status', ['replace', 'postpone', 'pending_create'])->count());
+    }
+
+    public function test_approval_queue_exposes_old_and_new_due_km_for_postpone(): void
+    {
+        [$spv, $replaceItem, $postponeItem] = $this->createApprovalScenario();
+        $postponeItem->update(['previous_due_km' => 10000]);
+
+        $items = collect($this->actingAs($spv)->get(route('approval-queue.index'))->assertOk()->inertiaProps('items'))->keyBy('id');
+
+        $this->assertSame(10000, $items[$postponeItem->id]['due_km']);
+        $this->assertSame(15000, $items[$postponeItem->id]['new_due_km']);
+        $this->assertSame(10000, $items[$replaceItem->id]['due_km']);
+        $this->assertNull($items[$replaceItem->id]['new_due_km']);
     }
 
     private function createApprovalScenario(): array

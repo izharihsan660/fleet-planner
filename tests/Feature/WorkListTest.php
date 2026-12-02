@@ -166,7 +166,7 @@ class WorkListTest extends TestCase
                 ->where('items.0.id', $triggerItem->id)
                 ->has('baselineItems', 1)
                 ->where('baselineItems.0.id', $baselineItem->id)
-                ->where('baselineItems.0.status_label', 'Baseline Belum Diisi')
+                ->where('baselineItems.0.status_label', 'Data Awal Belum Diisi')
                 ->where('baselineItems.0.due_km', null)
                 ->where('baselineItems.0.due_date', null)
             );
@@ -320,7 +320,7 @@ class WorkListTest extends TestCase
         $this->assertStringContainsString('{showPlannedDate && <div>', $formSource);
         $this->assertStringContainsString("...(showPlannedDate ? { planned_date: plannedDate ?? '' } : {}),", $formSource);
         $this->assertStringContainsString('Mekanik Penanggung Jawab', $formSource);
-        $this->assertStringContainsString('Jadwal Mekanik — setelah approval', $formSource);
+        $this->assertStringContainsString('Jadwal Mekanik — setelah disetujui', $formSource);
     }
 
     public function test_submit_from_daftar_kerja_updates_items_like_detail_actions(): void
@@ -346,7 +346,8 @@ class WorkListTest extends TestCase
                         'action' => 'blocked',
                         'item_ids' => [$blockedItem->id],
                         'assigned_mechanic_id' => null,
-                        'scheduled_date' => today()->addDays(2)->toDateString(),
+                        'scheduled_date' => null,
+                        'reason' => 'Suku cadang belum tersedia',
                     ],
                 ],
             ])
@@ -357,7 +358,122 @@ class WorkListTest extends TestCase
         $this->assertSame($mechanic->id, $replaceItem->workOrder->refresh()->assigned_mechanic_id);
         $this->assertSame('blocked', $blockedItem->refresh()->status);
         $this->assertSame('blocked', $blockedItem->action);
+        $this->assertSame('Suku cadang belum tersedia', $blockedItem->reason);
         $this->assertSame(2, Notification::query()->where('type', 'task_submitted')->count());
+    }
+
+    public function test_km_overdue_item_shows_km_over_instead_of_zero_days_late(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $item = $this->createWorkListItem($site, 'KT 1001 AA', 'Filter Oli', 'overdue', today()->addDays(5)->toDateString());
+        $item->workOrder->unit->update(['current_odo' => 12500]);
+
+        $labels = collect($this->actingAs($planner)->get(route('work-list.index'))->assertOk()->inertiaProps('items'))
+            ->pluck('status_label', 'plate_number');
+
+        $this->assertSame('Lewat 2.500 KM', $labels['KT 1001 AA']);
+    }
+
+    public function test_postpone_from_daftar_kerja_moves_due_km_past_odometer_and_keeps_reason(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $notYetDue = $this->createWorkListItem($site, 'KT 1001 AA', 'Filter Oli', 'on_hold', today()->addDays(5)->toDateString());
+        $kmOverdue = $this->createWorkListItem($site, 'KT 2002 BB', 'Brake Pad', 'overdue', today()->addDays(5)->toDateString());
+        $kmOverdue->workOrder->unit->update(['current_odo' => 12000]);
+        $newDueDate = today()->addDays(30)->toDateString();
+
+        $this->actingAs($planner)
+            ->post(route('work-list.store'), [
+                'groups' => [[
+                    'site_id' => $site->id,
+                    'action' => 'postpone',
+                    'item_ids' => [$notYetDue->id, $kmOverdue->id],
+                    'assigned_mechanic_id' => null,
+                    'scheduled_date' => $newDueDate,
+                    'reason' => 'Unit dipakai proyek sampai akhir bulan',
+                    'postpone_km' => 2000,
+                ]],
+            ])
+            ->assertRedirect(route('work-list.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('postpone', $notYetDue->refresh()->status);
+        $this->assertSame(12000, $notYetDue->new_due_km, 'Belum lewat: ditambahkan ke KM jatuh tempo lama (10.000).');
+        $this->assertSame($newDueDate, $notYetDue->new_due_date->toDateString());
+        $this->assertSame('Unit dipakai proyek sampai akhir bulan', $notYetDue->reason);
+        $this->assertSame(14000, $kmOverdue->refresh()->new_due_km, 'Sudah lewat KM: ditambahkan ke KM unit saat ini (12.000).');
+    }
+
+    public function test_postpone_from_daftar_kerja_requires_reason_extra_km_and_future_date(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $item = $this->createWorkListItem($site, 'KT 1001 AA', 'Filter Oli', 'overdue', today()->subDays(2)->toDateString());
+
+        $this->actingAs($planner)
+            ->from(route('work-list.index'))
+            ->post(route('work-list.store'), [
+                'groups' => [[
+                    'site_id' => $site->id,
+                    'action' => 'postpone',
+                    'item_ids' => [$item->id],
+                    'assigned_mechanic_id' => null,
+                    'scheduled_date' => today()->subDay()->toDateString(),
+                    'reason' => '  ',
+                    'postpone_km' => null,
+                ]],
+            ])
+            ->assertRedirect(route('work-list.index'))
+            ->assertSessionHasErrors(['groups.0.reason', 'groups.0.postpone_km', 'groups.0.scheduled_date']);
+
+        $this->assertSame('overdue', $item->refresh()->status);
+        $this->assertSame(0, Notification::query()->where('type', 'task_submitted')->count());
+    }
+
+    public function test_postpone_from_daftar_kerja_does_not_require_extra_km_for_date_only_items(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $item = $this->createWorkListItem($site, 'KT 1001 AA', 'Kalibrasi Tachograph', 'overdue', today()->subDays(2)->toDateString());
+        // KM terakhir 0 = belum ada data KM, jadi jatuh tempo hanya dari tanggal.
+        $item->unitPlanning->update(['last_done_km' => 0]);
+        $newDueDate = today()->addDays(14)->toDateString();
+
+        $this->actingAs($planner)
+            ->post(route('work-list.store'), [
+                'groups' => [[
+                    'site_id' => $site->id,
+                    'action' => 'postpone',
+                    'item_ids' => [$item->id],
+                    'assigned_mechanic_id' => null,
+                    'scheduled_date' => $newDueDate,
+                    'reason' => 'Menunggu jadwal bengkel resmi',
+                ]],
+            ])
+            ->assertRedirect(route('work-list.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('postpone', $item->refresh()->status);
+        $this->assertSame(10000, $item->new_due_km, 'KM jatuh tempo tidak diubah untuk item berbasis tanggal.');
+        $this->assertSame($newDueDate, $item->new_due_date->toDateString());
+    }
+
+    public function test_blocked_from_daftar_kerja_requires_reason(): void
+    {
+        [$planner, $site] = $this->createRegionUserAndSites();
+        $item = $this->createWorkListItem($site, 'KT 1001 AA', 'Filter Oli', 'overdue', today()->subDays(2)->toDateString());
+
+        $this->actingAs($planner)
+            ->from(route('work-list.index'))
+            ->post(route('work-list.store'), [
+                'groups' => [[
+                    'site_id' => $site->id,
+                    'action' => 'blocked',
+                    'item_ids' => [$item->id],
+                    'assigned_mechanic_id' => null,
+                ]],
+            ])
+            ->assertSessionHasErrors(['groups.0.reason']);
+
+        $this->assertSame('overdue', $item->refresh()->status);
     }
 
     /**

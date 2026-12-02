@@ -223,7 +223,7 @@ class CompletionBackdateTest extends TestCase
         $this->assertSame($superadmin->id, $item->backdate_override_by);
     }
 
-    public function test_correction_form_still_requires_a_detailed_reason(): void
+    public function test_correction_form_requires_a_reason_but_not_a_minimum_length(): void
     {
         [, $workOrder, $item] = $this->makeInProgressItem();
         $superadmin = User::factory()->create(['role' => UserRole::Superadmin]);
@@ -232,11 +232,21 @@ class CompletionBackdateTest extends TestCase
             ->post(route('work-orders.items.backdate-completion.update', [$workOrder, $item]), [
                 'completed_odo' => 80500,
                 'completed_date' => today()->subDays(200)->toDateString(),
-                'notes' => 'Telat',
+                'notes' => '',
             ])
             ->assertSessionHasErrors('notes');
 
         $this->assertSame('in_progress', $item->refresh()->status);
+
+        $this->actingAs($superadmin)
+            ->post(route('work-orders.items.backdate-completion.update', [$workOrder, $item]), [
+                'completed_odo' => 80500,
+                'completed_date' => today()->subDays(200)->toDateString(),
+                'notes' => 'Telat',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('complete', $item->refresh()->status);
     }
 
     public function test_non_superadmin_cannot_reach_the_correction_form(): void
@@ -288,6 +298,20 @@ class CompletionBackdateTest extends TestCase
     /**
      * @return array{0: User, 1: WorkOrder, 2: WorkOrderItem}
      */
+    public function test_completion_km_cannot_be_below_previous_replacement(): void
+    {
+        [$mechanic, $workOrder, $item] = $this->makeInProgressItem();
+
+        $this->actingAs($mechanic)
+            ->post(route('work-orders.items.complete', [$workOrder, $item]), [
+                'completed_odo' => 69000,
+                'completed_date' => today()->toDateString(),
+            ])
+            ->assertSessionHasErrors('completed_odo');
+
+        $this->assertSame('in_progress', $item->refresh()->status);
+    }
+
     private function makeInProgressItem(): array
     {
         $this->seed(PlanningItemSeeder::class);

@@ -1,0 +1,166 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Pesan Validasi (Bahasa Indonesia)
+|--------------------------------------------------------------------------
+|
+| Mengikuti konvensi proyek (lihat lang/en/auth.php): teks yang dilihat
+| pengguna ditulis dalam Bahasa Indonesia meski folder locale-nya "en",
+| karena APP_LOCALE lokal = en dan locale "id" jatuh ke "en".
+| Laravel menggabungkan file ini dengan pesan bawaan framework, jadi aturan
+| yang tidak ditulis di sini tetap punya pesan (berbahasa Inggris).
+|
+*/
+
+return [
+    'accepted' => ':Attribute harus disetujui.',
+    'after' => ':Attribute harus tanggal setelah :date.',
+    'after_or_equal' => ':Attribute harus tanggal yang sama atau setelah :date.',
+    'array' => ':Attribute harus berupa daftar.',
+    'before' => ':Attribute harus tanggal sebelum :date.',
+    'before_or_equal' => ':Attribute harus tanggal yang sama atau sebelum :date.',
+    'between' => [
+        'array' => ':Attribute harus berisi antara :min sampai :max item.',
+        'file' => ':Attribute harus berukuran antara :min sampai :max kilobyte.',
+        'numeric' => ':Attribute harus bernilai antara :min sampai :max.',
+        'string' => ':Attribute harus terdiri dari :min sampai :max karakter.',
+    ],
+    'boolean' => ':Attribute harus bernilai ya atau tidak.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'current_password' => 'Kata sandi salah.',
+    'date' => ':Attribute bukan tanggal yang valid.',
+    'date_format' => ':Attribute tidak sesuai format :format.',
+    'different' => ':Attribute dan :other harus berbeda.',
+    'digits' => ':Attribute harus terdiri dari :digits angka.',
+    'digits_between' => ':Attribute harus terdiri dari :min sampai :max angka.',
+    'distinct' => ':Attribute memiliki nilai yang duplikat.',
+    'email' => ':Attribute harus berupa alamat email yang valid.',
+    'exists' => ':Attribute yang dipilih tidak valid.',
+    'file' => ':Attribute harus berupa file.',
+    'filled' => ':Attribute wajib diisi.',
+    'gt' => [
+        'numeric' => ':Attribute harus lebih besar dari :value.',
+        'string' => ':Attribute harus lebih dari :value karakter.',
+    ],
+    'gte' => [
+        'numeric' => ':Attribute harus lebih besar dari atau sama dengan :value.',
+        'string' => ':Attribute harus terdiri dari minimal :value karakter.',
+    ],
+    'in' => ':Attribute yang dipilih tidak valid.',
+    'integer' => ':Attribute harus berupa bilangan bulat.',
+    'lowercase' => ':Attribute harus berupa huruf kecil.',
+    'lt' => [
+        'numeric' => ':Attribute harus lebih kecil dari :value.',
+        'string' => ':Attribute harus kurang dari :value karakter.',
+    ],
+    'lte' => [
+        'numeric' => ':Attribute harus lebih kecil dari atau sama dengan :value.',
+        'string' => ':Attribute maksimal :value karakter.',
+    ],
+    'max' => [
+        'array' => ':Attribute maksimal berisi :max item.',
+        'file' => ':Attribute maksimal berukuran :max kilobyte.',
+        'numeric' => ':Attribute maksimal bernilai :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':Attribute harus berupa file bertipe: :values.',
+    'mimetypes' => ':Attribute harus berupa file bertipe: :values.',
+    'min' => [
+        'array' => ':Attribute minimal berisi :min item.',
+        'file' => ':Attribute minimal berukuran :min kilobyte.',
+        'numeric' => ':Attribute minimal bernilai :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+    'numeric' => ':Attribute harus berupa angka.',
+    'present' => ':Attribute wajib ada.',
+    'prohibited' => ':Attribute tidak boleh diisi.',
+    'regex' => 'Format :attribute tidak valid.',
+    'required' => ':Attribute wajib diisi.',
+    'required_if' => ':Attribute wajib diisi bila :other adalah :value.',
+    'required_with' => ':Attribute wajib diisi bila :values ada.',
+    'required_without' => ':Attribute wajib diisi bila :values tidak ada.',
+    'same' => ':Attribute dan :other harus sama.',
+    'size' => [
+        'array' => ':Attribute harus berisi :size item.',
+        'file' => ':Attribute harus berukuran :size kilobyte.',
+        'numeric' => ':Attribute harus bernilai :size.',
+        'string' => ':Attribute harus terdiri dari :size karakter.',
+    ],
+    'string' => ':Attribute harus berupa teks.',
+    'unique' => ':Attribute sudah digunakan.',
+    'uploaded' => ':Attribute gagal diunggah.',
+
+    /*
+    | Nama field yang ditampilkan di pesan validasi.
+    */
+    'custom' => [
+        // Pembacaan odometer: speedometer menampilkan maksimal 6 digit.
+        'odometer' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'current_odo' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'completed_odo' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+        'last_done_km' => ['max' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.'],
+    ],
+
+    'attributes' => [
+        'action' => 'aksi',
+        'assigned_mechanic_id' => 'mekanik penanggung jawab',
+        'assignee_id' => 'mekanik',
+        'available_date' => 'tanggal unit bisa dipegang',
+        'brand' => 'merk',
+        'completed_date' => 'tanggal selesai',
+        'completed_odo' => 'KM saat selesai',
+        'current_odo' => 'KM saat ini',
+        'current_password' => 'kata sandi saat ini',
+        'current_plate' => 'nomor polisi',
+        'customer' => 'customer',
+        'decision' => 'keputusan',
+        'decision_reason' => 'alasan keputusan',
+        'email' => 'email',
+        'excluded_reason' => 'alasan tidak berlaku',
+        'file' => 'file',
+        'groups' => 'pengajuan',
+        'groups.*.action' => 'aksi',
+        'groups.*.assigned_mechanic_id' => 'mekanik',
+        'groups.*.item_ids' => 'item',
+        'groups.*.scheduled_date' => 'tanggal rencana',
+        'groups.*.site_id' => 'lokasi',
+        'inspection_date' => 'tanggal input',
+        'interval_days' => 'interval hari',
+        'interval_km' => 'interval KM',
+        'item_ids' => 'item',
+        'item_ids.*' => 'item',
+        'last_done_date' => 'tanggal terakhir diganti',
+        'last_done_km' => 'KM terakhir diganti',
+        'month' => 'bulan',
+        'months' => 'periode',
+        'name' => 'nama',
+        'new_due_date' => 'tanggal jatuh tempo baru',
+        'new_due_km' => 'KM jatuh tempo baru',
+        'next_due_date' => 'tanggal jatuh tempo',
+        'notes' => 'catatan',
+        'odometer' => 'KM',
+        'password' => 'kata sandi',
+        'password_confirmation' => 'konfirmasi kata sandi',
+        'planned_date' => 'tanggal rencana',
+        'planning_item_id' => 'item perawatan',
+        'planning_item_ids' => 'item perawatan',
+        'planning_item_ids.*' => 'item perawatan',
+        'reason' => 'alasan',
+        'region_id' => 'wilayah',
+        'role' => 'role',
+        'scheduled_date' => 'jadwal mekanik',
+        'search' => 'pencarian',
+        'site_id' => 'lokasi',
+        'sort_by' => 'urutan',
+        'status' => 'status',
+        'target_date' => 'tanggal target',
+        'to_site_id' => 'lokasi tujuan',
+        'type' => 'tipe',
+        'unit_id' => 'unit',
+        'unit_planning_id' => 'item perawatan unit',
+        'value' => 'nilai',
+        'vehicle_category' => 'kategori kendaraan',
+        'year' => 'tahun',
+    ],
+];

@@ -84,7 +84,7 @@ class DashboardAndReportExportTest extends TestCase
                 ->where('overdueBanner.count', 2)
                 ->has('plannerDashboard.status_chart', 5)
                 ->where('plannerDashboard.status_chart.0.label', 'Menunggu')
-                ->where('plannerDashboard.status_chart.1.label', 'Menunggu Approval')
+                ->where('plannerDashboard.status_chart.1.label', 'Menunggu Persetujuan')
                 ->where('plannerDashboard.status_chart.2.label', 'Sedang Dikerjakan')
                 ->where('plannerDashboard.status_chart.3.label', 'Selesai Bulan Ini')
                 ->where('plannerDashboard.status_chart.4.label', 'Terlambat')

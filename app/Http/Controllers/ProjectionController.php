@@ -45,8 +45,8 @@ class ProjectionController extends Controller
         );
         $site = $siteId !== null ? Site::query()->with('area:id,name')->find($siteId) : null;
         $regionName = $regionId !== null ? Region::query()->whereKey($regionId)->value('name') : $site?->area?->name;
-        $siteName = $site?->name ?? 'Semua Site';
-        $filterLabel = ($regionName ?? 'Semua Region').' / '.$siteName;
+        $siteName = $site?->name ?? 'Semua Lokasi';
+        $filterLabel = ($regionName ?? 'Semua Wilayah').' / '.$siteName;
         $filenameLocation = preg_replace('/[^A-Za-z0-9 _-]/', '_', Str::ascii($site?->name ?? $regionName ?? 'Semua'));
 
         return Excel::download(
@@ -170,14 +170,14 @@ class ProjectionController extends Controller
                     'status_label' => $lateDays > 0 ? 'Terlambat '.$lateDays.' hari' : match ($item->status) {
                         'on_hold' => 'Menunggu',
                         'in_progress' => 'Sedang Dikerjakan',
-                        'pending_create' => 'Menunggu Approval',
+                        'pending_create' => 'Menunggu Persetujuan',
                         'postponed' => 'Ditunda',
                         'blocked' => 'Terhambat',
                         'breakdown' => 'Rusak/Mogok',
                         'rejected' => 'Ditolak',
                         'open' => 'Terbuka',
                         'overdue' => 'Terlambat',
-                        'waiting_part' => 'Menunggu Part',
+                        'waiting_part' => 'Menunggu Suku Cadang',
                         'replace' => 'Penggantian',
                         'postpone' => 'Penundaan',
                         default => str($item->status)->replace('_', ' ')->title()->toString(),

@@ -5,8 +5,11 @@ import { Card, CardContent } from '@/Components/ui/card';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Battery, CalendarDays, CheckCircle2, CircleCheckBig, Disc3, Droplet, Gauge, Hammer, Wrench } from 'lucide-react';
+import { maintenanceItemIcon } from '@/lib/maintenanceItemIcon';
+import { CalendarDays, CheckCircle2, CircleCheckBig, Gauge } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useServerToday } from '@/lib/serverDate';
+import { limitOdometerInput } from '@/lib/odometer';
 
 type MechanicTask = {
     id: number;
@@ -25,28 +28,6 @@ type FlashProps = {
     };
 };
 
-function itemIcon(itemName: string) {
-    const normalizedName = itemName.toLowerCase();
-
-    if (normalizedName.includes('ban') || normalizedName.includes('tire')) {
-        return Disc3;
-    }
-
-    if (normalizedName.includes('accu') || normalizedName.includes('battery') || normalizedName.includes('aki')) {
-        return Battery;
-    }
-
-    if (normalizedName.includes('oli') || normalizedName.includes('oil')) {
-        return Droplet;
-    }
-
-    if (normalizedName.includes('greasing') || normalizedName.includes('gemuk')) {
-        return Hammer;
-    }
-
-    return Wrench;
-}
-
 function SuccessNotice({ show }: { show: boolean }) {
     if (!show) {
         return null;
@@ -61,10 +42,11 @@ function SuccessNotice({ show }: { show: boolean }) {
 }
 
 export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
+    const serverToday = useServerToday();
     const { flash } = usePage<PageProps & FlashProps>().props;
     const [selectedTask, setSelectedTask] = useState<MechanicTask | null>(null);
     const [showSuccess, setShowSuccess] = useState(flash?.status === 'Berhasil disimpan');
-    const form = useForm({ completed_odo: '', completed_date: new Date().toISOString().slice(0, 10) });
+    const form = useForm({ completed_odo: '', completed_date: serverToday });
 
     useEffect(() => {
         if (flash?.status !== 'Berhasil disimpan') {
@@ -115,7 +97,7 @@ export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
                     )}
 
                     {tasks.map((task) => {
-                        const Icon = itemIcon(task.item_name);
+                        const Icon = maintenanceItemIcon(task.item_name);
 
                         return (
                             <Card key={task.id} className="rounded-3xl border-2 shadow-sm">
@@ -162,7 +144,7 @@ export default function Tasks({ tasks }: PageProps<{ tasks: MechanicTask[] }>) {
                             </div>
                             <div>
                                 <label htmlFor="completed_odo" className="mb-2 block text-lg font-semibold text-foreground">KM saat ini</label>
-                                <TextInput id="completed_odo" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.completed_odo} onChange={(event) => form.setData('completed_odo', event.target.value)} required autoFocus />
+                                <TextInput id="completed_odo" type="number" inputMode="numeric" min="0" className="h-16 w-full rounded-2xl text-2xl font-bold" value={form.data.completed_odo} onChange={(event) => form.setData('completed_odo', limitOdometerInput(event.target.value))} required autoFocus />
                                 <InputError className="mt-2 text-base" message={form.errors.completed_odo} />
                             </div>
                             <Button disabled={form.processing} className="min-h-14 w-full rounded-2xl text-lg font-bold">Simpan</Button>

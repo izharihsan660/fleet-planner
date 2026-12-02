@@ -81,7 +81,7 @@ class HighUsageTest extends TestCase
         $this->actingAs($admin)->post(route('high-usage.action', $flag), [
             'action' => 'triggered',
         ])->assertRedirect()
-            ->assertSessionHas('success', 'Tindak lanjut High Usage berhasil disimpan.')
+            ->assertSessionHas('success', 'Tindak lanjut Pemakaian Tinggi berhasil disimpan.')
             ->assertSessionMissing('warning');
 
         $this->assertDatabaseHas('work_order_items', [
@@ -219,7 +219,7 @@ class HighUsageTest extends TestCase
             'new_due_km' => 2400,
             'new_due_date' => $newDueDate,
         ])->assertRedirect()
-            ->assertSessionHas('success', 'Jadwal baru High Usage berhasil diajukan.')
+            ->assertSessionHas('success', 'Jadwal baru Pemakaian Tinggi berhasil diajukan.')
             ->assertSessionMissing('warning');
 
         $item = WorkOrderItem::query()->where('unit_planning_id', $unitPlanning->id)->firstOrFail();
@@ -283,6 +283,65 @@ class HighUsageTest extends TestCase
     /**
      * @return array{0: Unit, 1: UnitPlanning}
      */
+    public function test_detection_creates_no_flags_when_feature_is_disabled(): void
+    {
+        config(['features.high_usage' => false]);
+        [$unit] = $this->createHighUsageScenario();
+
+        $this->assertSame([], app(HighUsageService::class)->detect($unit->refresh()));
+        $this->assertDatabaseCount('high_usage_flags', 0);
+    }
+
+    public function test_pages_and_actions_return_not_found_when_feature_is_disabled(): void
+    {
+        [$unit] = $this->createHighUsageScenario();
+        $flag = app(HighUsageService::class)->detect($unit->refresh())[0];
+        $admin = User::factory()->create(['role' => UserRole::PlannerArea, 'site_id' => $unit->site_id]);
+        config(['features.high_usage' => false]);
+
+        $this->actingAs($admin)->get(route('high-usage.index'))->assertNotFound();
+        $this->actingAs($admin)->post(route('high-usage.action', $flag), ['action' => 'triggered'])->assertNotFound();
+        $this->actingAs($admin)->post(route('high-usage.schedule', $flag), [
+            'available_date' => today()->addDays(3)->toDateString(),
+            'new_due_km' => 2400,
+            'new_due_date' => today()->addDays(13)->toDateString(),
+        ])->assertNotFound();
+
+        $this->assertNull($flag->refresh()->action_taken);
+        $this->assertDatabaseCount('work_order_items', 0);
+    }
+
+    public function test_second_window_check_sends_no_notification_when_feature_is_disabled(): void
+    {
+        [$unit] = $this->createHighUsageScenario();
+        $flag = app(HighUsageService::class)->detect($unit->refresh())[0];
+        $flag->update(['flagged_at' => now()->subDays(6)]);
+        User::factory()->create(['role' => UserRole::PlannerArea, 'site_id' => $unit->site_id]);
+        config(['features.high_usage' => false]);
+
+        app(HighUsageService::class)->checkPendingFlags();
+
+        $this->assertDatabaseMissing('notifications', ['type' => 'high_usage_window_2']);
+
+        config(['features.high_usage' => true]);
+        app(HighUsageService::class)->checkPendingFlags();
+
+        $this->assertDatabaseHas('notifications', ['type' => 'high_usage_window_2']);
+    }
+
+    public function test_feature_flag_is_shared_with_frontend(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Superadmin]);
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->where('features.high_usage', true));
+
+        config(['features.high_usage' => false]);
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->where('features.high_usage', false));
+    }
+
     private function createHighUsageScenario(string $siteName = 'Site Test'): array
     {
         SystemThreshold::query()->updateOrCreate(['key' => 'min_inspection_data'], ['value' => '3']);

@@ -199,7 +199,7 @@ class BlockedBreakdownTest extends TestCase
         $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
             'unit_planning_id' => $planning->id,
             'completed_odo' => 1500,
-        ])->assertRedirect()->assertSessionHas('status', 'Inspeksi breakdown tersimpan, cycle lanjut normal.');
+        ])->assertRedirect()->assertSessionHas('status', 'Inspeksi unit rusak tersimpan, siklus berjalan normal kembali.');
 
         $planning->refresh();
 
@@ -210,6 +210,122 @@ class BlockedBreakdownTest extends TestCase
         $this->assertNull($planning->freeze_start);
         $this->assertSame('complete', $item->refresh()->status);
         $this->assertSame('active', $unit->refresh()->status);
+
+        CarbonImmutable::setTestNow();
+    }
+
+    public function test_resolving_blocked_returns_scheduled_approved_item_to_in_progress(): void
+    {
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->workOrder->update(['assigned_mechanic_id' => $mechanic->id]);
+        $item->update(['status' => 'blocked', 'scheduled_date' => today()->addDay()->toDateString(), 'approved_at' => now()]);
+
+        $this->actingAs($mechanic)->post(route('work-order-items.resolve-blocked', $item))->assertRedirect();
+
+        $this->assertSame('in_progress', $item->refresh()->status);
+    }
+
+    public function test_resolving_blocked_returns_unscheduled_item_to_on_hold(): void
+    {
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->update(['status' => 'blocked']);
+
+        $this->actingAs($mechanic)->post(route('work-order-items.resolve-blocked', $item))->assertRedirect();
+
+        $this->assertSame('on_hold', $item->refresh()->status);
+    }
+
+    public function test_breakdown_inspection_can_release_item_without_recording_a_replacement(): void
+    {
+        CarbonImmutable::setTestNow('2026-07-04 08:00:00');
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->update(['status' => 'breakdown', 'action' => 'breakdown', 'freeze_start' => now()]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
+            'unit_planning_id' => $planning->id,
+            'replaced' => false,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $planning->refresh();
+        $item->refresh();
+
+        $this->assertSame(1000, $planning->last_done_km, 'Riwayat penggantian tidak boleh berubah.');
+        $this->assertSame('2026-06-10', $planning->last_done_date->toDateString());
+        $this->assertSame(5000, $planning->next_due_km);
+        $this->assertSame('on_hold', $item->status);
+        $this->assertNull($item->completed_odo);
+        $this->assertNotNull($item->freeze_end);
+        $this->assertSame('active', $unit->refresh()->status);
+
+        CarbonImmutable::setTestNow();
+    }
+
+    public function test_not_replaced_scheduled_item_returns_to_in_progress(): void
+    {
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->workOrder->update(['assigned_mechanic_id' => $mechanic->id]);
+        $item->update([
+            'status' => 'breakdown',
+            'action' => 'breakdown',
+            'freeze_start' => now(),
+            'scheduled_date' => today()->addDay()->toDateString(),
+            'approved_at' => now(),
+        ]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
+            'unit_planning_id' => $planning->id,
+            'replaced' => false,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('in_progress', $item->refresh()->status);
+    }
+
+    public function test_breakdown_inspection_rejects_km_below_previous_replacement(): void
+    {
+        [$site, $unit, $planning, $item] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $item->update(['status' => 'breakdown', 'action' => 'breakdown', 'freeze_start' => now()]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
+            'unit_planning_id' => $planning->id,
+            'completed_odo' => 900,
+        ])->assertSessionHasErrors('completed_odo');
+
+        $this->assertSame('breakdown', $item->refresh()->status);
+        $this->assertSame(1000, $planning->refresh()->last_done_km);
+    }
+
+    public function test_breakdown_inspection_rejects_planning_that_is_not_in_breakdown(): void
+    {
+        [$site, $unit, $planning] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown-inspection', $unit), [
+            'unit_planning_id' => $planning->id,
+            'completed_odo' => 1500,
+        ])->assertSessionHasErrors('unit_planning_id');
+
+        $this->assertSame(1000, $planning->refresh()->last_done_km);
+    }
+
+    public function test_marking_an_already_broken_down_unit_keeps_the_original_freeze_start(): void
+    {
+        CarbonImmutable::setTestNow('2026-06-30 09:00:00');
+        [$site, $unit, $planning] = $this->createWorkOrderScenario();
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->actingAs($mechanic)->post(route('units.breakdown', $unit), ['reason' => 'Engine rusak.'])->assertRedirect();
+
+        CarbonImmutable::setTestNow('2026-07-02 09:00:00');
+
+        $this->actingAs($mechanic)->post(route('units.breakdown', $unit), ['reason' => 'Masih rusak.'])
+            ->assertSessionHasErrors('reason');
+
+        $this->assertSame('2026-06-30 09:00:00', $planning->refresh()->freeze_start->toDateTimeString());
 
         CarbonImmutable::setTestNow();
     }

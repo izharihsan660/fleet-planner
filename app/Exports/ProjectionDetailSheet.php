@@ -32,7 +32,7 @@ class ProjectionDetailSheet implements FromArray, ShouldAutoSize, WithColumnForm
      */
     public function headings(): array
     {
-        return ['Kelompok Model', 'No Polisi', 'Region', 'Site', 'Item', 'Est. Jatuh Tempo', 'Bucket', 'Hari Terlambat', 'Pemicu', 'Alasan Manual', 'Est. KM Jatuh Tempo', 'Baseline KM Kosong', 'Type Unit'];
+        return ['Kelompok Model', 'No Polisi', 'Wilayah', 'Lokasi', 'Item', 'Est. Jatuh Tempo', 'Kelompok Waktu', 'Hari Terlambat', 'Pemicu', 'Alasan Manual', 'Est. KM Jatuh Tempo', 'KM Data Awal Kosong', 'Tipe Unit'];
     }
 
     /**

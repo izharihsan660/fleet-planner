@@ -11,9 +11,11 @@ use App\Models\UnitPlanning;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
+use App\Services\InspectionService;
 use Database\Seeders\PlanningItemSeeder;
 use Database\Seeders\SystemThresholdSeeder;
 use Database\Seeders\UnitPlanningSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -496,6 +498,96 @@ class InspectionInputTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    public function test_superadmin_can_cancel_todays_km_input_from_any_mechanic(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $superadmin = User::factory()->create(['role' => UserRole::Superadmin]);
+        $todayLog = InspectionLog::query()->create([
+            'unit_id' => $unit->id,
+            'mechanic_id' => $mechanic->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+            'previous_odo' => 100,
+        ]);
+
+        $this->assertTrue(collect($this->actingAs($superadmin)->get(route('inspections.index'))->inertiaProps('inspectionLogs.data'))
+            ->firstWhere('id', $todayLog->id)['can_cancel_today']);
+
+        $this->actingAs($superadmin)->delete(route('inspections.cancel-today', $todayLog))
+            ->assertRedirect(route('inspections.index'));
+
+        $this->assertModelMissing($todayLog);
+    }
+
+    public function test_simultaneous_duplicate_km_input_returns_a_validation_message(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->mock(InspectionService::class)
+            ->shouldReceive('record')
+            ->andThrow(new UniqueConstraintViolationException('sqlite', 'insert into inspection_logs', [], new \RuntimeException('UNIQUE constraint failed')));
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+        ])->assertSessionHasErrors('unit_id');
+    }
+
+    public function test_cancelling_km_input_keeps_date_due_task_when_km_baseline_is_incomplete(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 100));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+        $planningItem = PlanningItem::query()->create(['name' => 'Kalibrasi', 'interval_km' => 10000, 'interval_days' => 90]);
+        $planning = UnitPlanning::query()->updateOrCreate(
+            ['unit_id' => $unit->id, 'planning_item_id' => $planningItem->id],
+            ['last_done_km' => 0, 'last_done_date' => today()->subDays(88)->toDateString(), 'next_due_km' => null, 'next_due_date' => today()->addDays(2)->toDateString()],
+        );
+        $workOrder = WorkOrder::query()->create(['unit_id' => $unit->id, 'site_id' => $site->id, 'trigger_type' => 'normal', 'status' => 'open']);
+        $item = WorkOrderItem::query()->create(['work_order_id' => $workOrder->id, 'unit_planning_id' => $planning->id, 'planning_item_id' => $planningItem->id, 'status' => 'on_hold']);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 150,
+        ])->assertSessionHasNoErrors();
+
+        // Pembersihan tugas usang berjalan saat input KM dibatalkan.
+        $todayLog = InspectionLog::query()->where('unit_id', $unit->id)->firstOrFail();
+        $this->actingAs($mechanic)->delete(route('inspections.cancel-today', $todayLog))->assertRedirect();
+
+        $this->assertModelExists($item);
+        $this->assertSame('on_hold', $item->refresh()->status);
+    }
+
+    public function test_km_input_is_limited_to_six_digits_like_the_speedometer(): void
+    {
+        $site = Site::query()->create(['name' => 'Site Test', 'region' => 'Region Test']);
+        $unit = Unit::query()->create($this->unitPayload($site->id, 999000));
+        $mechanic = User::factory()->create(['role' => UserRole::Mekanik, 'site_id' => $site->id]);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 1000000,
+        ])->assertSessionHasErrors(['odometer' => 'KM maksimal 6 digit (999.999), sesuai angka di speedometer.']);
+
+        $this->assertSame(999000, $unit->refresh()->current_odo);
+
+        $this->actingAs($mechanic)->post(route('inspections.store'), [
+            'unit_id' => $unit->id,
+            'inspection_date' => now()->toDateString(),
+            'odometer' => 999999,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(999999, $unit->refresh()->current_odo);
+    }
+
     private function unitPayload(int $siteId, int $currentOdo = 0, bool $hasOdometerReading = true): array
     {
         return [

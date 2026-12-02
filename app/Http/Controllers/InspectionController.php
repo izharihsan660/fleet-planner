@@ -13,6 +13,7 @@ use App\Services\InspectionService;
 use App\Support\AccessScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -71,6 +72,10 @@ class InspectionController extends Controller
             abort(403);
         }
 
+        if ($unit->status === 'inactive') {
+            return back()->withErrors(['unit_id' => 'Unit ini berstatus Tidak Aktif. Aktifkan dulu di Master Data Unit sebelum input KM.'])->withInput();
+        }
+
         if (InspectionLog::query()->where('unit_id', $unit->id)->whereDate('inspection_date', $request->date('inspection_date'))->exists()) {
             return back()->withErrors(['unit_id' => 'Unit ini sudah diinput hari ini. Batalkan dulu kalau mau mengulang.'])->withInput();
         }
@@ -82,6 +87,9 @@ class InspectionController extends Controller
                 $request->user(),
                 Carbon::parse($request->date('inspection_date')),
             );
+        } catch (UniqueConstraintViolationException) {
+            // Dua input untuk unit dan tanggal yang sama terkirim bersamaan.
+            return back()->withErrors(['unit_id' => 'Unit ini sudah diinput hari ini. Batalkan dulu kalau mau mengulang.'])->withInput();
         } catch (InvalidArgumentException) {
             return back()->withErrors(['odometer' => 'KM harus lebih besar dari '.$unit->current_odo.'. Coba cek lagi ya.'])->withInput();
         }
@@ -101,8 +109,11 @@ class InspectionController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user->hasRole(UserRole::Mekanik), 403);
-        abort_unless($inspectionLog->mechanic_id === $user->id, 403);
+        // Mekanik membatalkan input miliknya sendiri; Superadmin boleh
+        // membatalkan input siapa pun, karena Superadmin juga bisa input KM.
+        $isOwnMechanicInput = $user->hasRole(UserRole::Mekanik) && $inspectionLog->mechanic_id === $user->id;
+
+        abort_unless($isOwnMechanicInput || $user->hasRole(UserRole::Superadmin), 403);
         abort_unless($inspectionLog->inspection_date?->isSameDay(now()), 403);
 
         $inspectionService->cancelToday($inspectionLog);
@@ -117,6 +128,8 @@ class InspectionController extends Controller
         return Unit::query()
             ->with('site:id,name,region')
             ->tap(fn (Builder $query) => AccessScope::applySiteScope($query, $user))
+            // Form Input KM hanya untuk unit yang beroperasi.
+            ->when($hideTodayInput, fn (Builder $query) => $query->where('status', '!=', 'inactive'))
             ->when($hideTodayInput && $user->hasRole(UserRole::Mekanik), fn (Builder $query) => $query->whereDoesntHave('inspectionLogs', fn (Builder $logQuery) => $logQuery->whereDate('inspection_date', now()->toDateString())))
             ->orderBy('current_plate')
             ->get();

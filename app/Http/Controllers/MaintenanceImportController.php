@@ -108,7 +108,7 @@ class MaintenanceImportController extends Controller
             $category = $row['kategori_kendaraan'] ?? '';
 
             if (! $sites->has($site)) {
-                $errors[] = 'Site tidak ditemukan.';
+                $errors[] = 'Lokasi tidak ditemukan.';
             }
 
             if ($plate === '' || in_array($plate, $existingPlates, true) || in_array($plate, $seen, true)) {
@@ -149,7 +149,7 @@ class MaintenanceImportController extends Controller
             }
 
             if (! $items->has($item)) {
-                $errors[] = 'Planning item tidak ditemukan.';
+                $errors[] = 'Item perawatan tidak ditemukan.';
             }
 
             if (! $isExcluded && $unit && $unit->has_odometer_reading && $lastDoneKm > $unit->current_odo) {

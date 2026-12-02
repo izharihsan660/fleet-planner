@@ -8,6 +8,7 @@ use App\Http\Requests\WorkListIndexRequest;
 use App\Http\Resources\SiteResource;
 use App\Models\PlanningItem;
 use App\Models\Site;
+use App\Models\Unit;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderItem;
@@ -98,7 +99,7 @@ class WorkListController extends Controller
                     'plate_number' => $item->workOrder->unit?->current_plate ?? '-',
                     'current_odo' => $unit?->current_odo ?? 0,
                     'baseline_incomplete' => $baselineMissing && ($unit?->hasIncompletePlanningBaseline() ?? true),
-                    'item_name' => $item->planningItem?->name ?? 'Item maintenance',
+                    'item_name' => $item->planningItem?->name ?? 'Item perawatan',
                     'is_priority' => in_array($item->planningItem?->name, self::PRIORITY_PLANNING_ITEM_NAMES, true),
                     'status' => $item->status,
                     'due_date' => $dueDate?->toDateString(),
@@ -115,8 +116,8 @@ class WorkListController extends Controller
                     'scheduled_date' => $item->scheduled_date?->toDateString(),
                     'is_scheduled' => $item->isScheduled(),
                     'status_label' => $baselineMissing
-                        ? 'Baseline Belum Diisi'
-                        : ($item->status === 'overdue' ? 'Telat '.$lateDays.' hari' : ($item->status === 'in_progress' ? 'Sedang dikerjakan' : 'Aman')),
+                        ? 'Data Awal Belum Diisi'
+                        : ($item->status === 'overdue' ? $this->overdueLabel($lateDays, $item, $unit) : ($item->status === 'in_progress' ? 'Sedang dikerjakan' : 'Aman')),
                 ];
             })
             ->pipe(fn (Collection $items): Collection => $this->sortItems($items, $sortBy));
@@ -144,6 +145,26 @@ class WorkListController extends Controller
                 'sort_by' => $sortBy,
             ],
         ]);
+    }
+
+    /**
+     * Item bisa terlambat karena tanggal atau karena KM. Kalau tanggalnya
+     * belum lewat, tampilkan selisih KM, bukan "Telat 0 hari".
+     */
+    private function overdueLabel(int $lateDays, WorkOrderItem $item, ?Unit $unit): string
+    {
+        if ($lateDays > 0) {
+            return 'Telat '.$lateDays.' hari';
+        }
+
+        $planning = $item->unitPlanning;
+        $kmOver = $unit !== null && ($planning?->isDueByKm() ?? false)
+            ? $unit->current_odo - (int) $planning->next_due_km
+            : 0;
+
+        return $kmOver > 0
+            ? 'Lewat '.number_format($kmOver, 0, ',', '.').' KM'
+            : 'Terlambat';
     }
 
     private function sortItems(Collection $items, string $sortBy): Collection
@@ -200,7 +221,7 @@ class WorkListController extends Controller
                 foreach ($group['item_ids'] as $itemId) {
                     $item = WorkOrderItem::query()
                         ->applicable()
-                        ->with(['workOrder.site:id,region_id', 'workOrder.unit:id,status', 'unitPlanning', 'planningItem'])
+                        ->with(['workOrder.site:id,region_id', 'workOrder.unit:id,status,current_odo', 'unitPlanning', 'planningItem'])
                         ->lockForUpdate()
                         ->findOrFail($itemId);
 
@@ -224,11 +245,11 @@ class WorkListController extends Controller
                     }
 
                     if (! ($item->unitPlanning?->isDueEligible() ?? false)) {
-                        abort(422, 'Baseline item belum diisi. Isi baseline sebelum memproses task ini.');
+                        abort(422, 'Data awal item belum diisi. Isi data awal sebelum memproses tugas ini.');
                     }
 
                     if ($workOrder->unit?->status === 'breakdown') {
-                        abort(422, 'Unit sedang Breakdown. Input KM baru dan isi part yang diganti sebelum melanjutkan aksi normal.');
+                        abort(422, 'Unit sedang rusak. Input KM baru dan isi suku cadang yang diganti sebelum melanjutkan aksi normal.');
                     }
 
                     match ($group['action']) {
@@ -276,16 +297,37 @@ class WorkListController extends Controller
         $item->update([
             'status' => 'postpone',
             'action' => 'postpone',
-            'reason' => 'Ditunda dari Daftar Kerja.',
+            'reason' => trim((string) $group['reason']),
             'previous_due_km' => $item->unitPlanning?->next_due_km,
             'previous_due_date' => $item->unitPlanning?->next_due_date?->toDateString(),
-            'new_due_km' => $item->unitPlanning?->next_due_km,
+            'new_due_km' => $this->postponedDueKm($item, $group),
             'new_due_date' => $group['scheduled_date'],
             'submitted_by' => $user->id,
             'submitted_at' => now(),
         ]);
 
         $notifications->taskSubmitted($item->refresh(), 'postpone');
+    }
+
+    /**
+     * KM jatuh tempo baru = titik awal + tambahan KM. Titik awalnya KM jatuh
+     * tempo lama, atau KM unit saat ini kalau unit sudah melewatinya, supaya
+     * hasil penundaan selalu di depan odometer. Item yang jatuh temponya hanya
+     * dihitung dari tanggal tetap tanpa KM.
+     *
+     * @param  array<string, mixed>  $group
+     */
+    private function postponedDueKm(WorkOrderItem $item, array $group): ?int
+    {
+        $unitPlanning = $item->unitPlanning;
+
+        if (! ($unitPlanning?->isDueByKm() ?? false)) {
+            return $unitPlanning?->next_due_km;
+        }
+
+        $startKm = max((int) $unitPlanning->next_due_km, (int) ($item->workOrder->unit?->current_odo ?? 0));
+
+        return $startKm + (int) $group['postpone_km'];
     }
 
     /**
@@ -296,7 +338,7 @@ class WorkListController extends Controller
         $item->update([
             'status' => 'blocked',
             'action' => 'blocked',
-            'reason' => 'Diblokir dari Daftar Kerja.',
+            'reason' => trim((string) $group['reason']),
             'submitted_by' => $user->id,
             'submitted_at' => now(),
         ]);

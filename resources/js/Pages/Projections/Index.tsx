@@ -143,7 +143,7 @@ function BaselineKmBadge({ missing }: { missing: boolean }) {
 
     return (
         <Badge variant="outline" className="ml-2 border-amber-400 text-amber-700 dark:border-amber-500/60 dark:text-amber-300">
-            Baseline KM Kosong
+            KM Data Awal Kosong
         </Badge>
     );
 }
@@ -264,7 +264,7 @@ export default function Index({ projection, sites, regions, calendar, filters, p
         permissions.can_view_unit ? { key: 'unit' as const, label: 'Per Unit' } : null,
         permissions.can_view_item ? { key: 'item' as const, label: 'Per Item' } : null,
         permissions.can_view_calendar ? { key: 'calendar' as const, label: 'Kalender' } : null,
-        permissions.can_view_part ? { key: 'part' as const, label: 'Per Part' } : null,
+        permissions.can_view_part ? { key: 'part' as const, label: 'Per Suku Cadang' } : null,
         { key: 'manual' as const, label: `Manual (${manualProjections.meta.total})` },
     ].filter(Boolean) as { key: TabKey; label: string }[], [permissions, manualProjections.meta.total]);
 
@@ -305,7 +305,7 @@ export default function Index({ projection, sites, regions, calendar, filters, p
                                 <Button asChild variant="outline" className="mt-3">
                                     <a href={exportUrl}>
                                         <Download data-icon="inline-start" aria-hidden="true" />
-                                        Export Excel
+                                        Ekspor Excel
                                     </a>
                                 </Button>
                             </div>

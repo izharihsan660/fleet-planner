@@ -33,17 +33,17 @@ export default function UpdateProfileInformation({
         <section className={className}>
             <header>
                 <h2 className="text-base font-semibold text-foreground">
-                    Profile Information
+                    Informasi Profil
                 </h2>
 
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Update your account's profile information and email address.
+                    Perbarui nama dan alamat email akun Anda.
                 </p>
             </header>
 
             <form onSubmit={submit} className="mt-6 space-y-6">
                 <div>
-                    <InputLabel htmlFor="name" value="Name" />
+                    <InputLabel htmlFor="name" value="Nama" />
 
                     <TextInput
                         id="name"
@@ -77,28 +77,27 @@ export default function UpdateProfileInformation({
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <div>
                         <p className="mt-2 text-sm text-foreground">
-                            Your email address is unverified.
+                            Alamat email Anda belum terverifikasi.
                             <Link
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
                                 className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
                             >
-                                Click here to re-send the verification email.
+                                Klik di sini untuk mengirim ulang email verifikasi.
                             </Link>
                         </p>
 
                         {status === 'verification-link-sent' && (
                             <div className="mt-2 text-sm font-medium text-emerald-600 dark:text-emerald-300">
-                                A new verification link has been sent to your
-                                email address.
+                                Tautan verifikasi baru sudah dikirim ke email Anda.
                             </div>
                         )}
                     </div>
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                    <PrimaryButton disabled={processing}>Simpan</PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}
@@ -108,7 +107,7 @@ export default function UpdateProfileInformation({
                         leaveTo="opacity-0"
                     >
                         <p className="text-sm text-muted-foreground">
-                            Saved.
+                            Tersimpan.
                         </p>
                     </Transition>
                 </div>

@@ -25,6 +25,11 @@ class MaintenanceTriggerService
      */
     public function checkAndTrigger(Unit $unit, array $skipUnitPlanningIds = []): array
     {
+        // Unit Tidak Aktif tidak beroperasi, jadi tidak dibuatkan tugas baru.
+        if ($unit->status === 'inactive') {
+            return [];
+        }
+
         return DB::transaction(function () use ($unit, $skipUnitPlanningIds): array {
             $unit->loadMissing('unitPlannings.planningItem');
 

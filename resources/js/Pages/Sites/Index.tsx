@@ -22,10 +22,10 @@ export default function Index({ auth, sites }: PageProps<{ sites: PaginatedColle
             <div className="py-10"><div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
                 {canManage && <Link href={route('sites.create')}><PrimaryButton>Tambah Lokasi</PrimaryButton></Link>}
                 <Card><CardContent><div className="overflow-x-auto"><Table>
-                    <TableHeader><TableRow>{['Nama','Region','Planner Region','Unit','Pengguna','Aksi'].map((head) => <TableHead key={head}>{head}</TableHead>)}</TableRow></TableHeader>
+                    <TableHeader><TableRow>{['Nama','Wilayah','Wilayah Planner','Unit','Pengguna','Aksi'].map((head) => <TableHead key={head}>{head}</TableHead>)}</TableRow></TableHeader>
                     <TableBody>{sites.data.map((site) => <TableRow key={site.id}>
                         <TableCell className="font-medium text-foreground">{site.name}</TableCell><TableCell>{site.region}</TableCell><TableCell>{site.area?.name ?? '-'}</TableCell><TableCell>{site.units_count}</TableCell><TableCell>{site.users_count}</TableCell>
-                        <TableCell><div className="flex flex-wrap gap-2">{canManage && <><Link className="text-sm font-medium text-primary hover:underline" href={route('sites.edit', site.id)}>Edit</Link><DangerButton onClick={() => destroy(site)}>Hapus</DangerButton></>}</div></TableCell>
+                        <TableCell><div className="flex flex-wrap gap-2">{canManage && <><Link className="text-sm font-medium text-primary hover:underline" href={route('sites.edit', site.id)}>Ubah</Link><DangerButton onClick={() => destroy(site)}>Hapus</DangerButton></>}</div></TableCell>
                     </TableRow>)}</TableBody>
                 </Table></div><PaginationLinks meta={sites.meta} /></CardContent></Card>
             </div></div>

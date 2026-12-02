@@ -72,7 +72,7 @@ class ApprovalQueueController extends Controller
                     'current_odo' => $unit?->current_odo ?? 0,
                     'baseline_incomplete' => $baselineMissing && ($unit?->hasIncompletePlanningBaseline() ?? true),
                     'baseline_missing' => $baselineMissing,
-                    'item_name' => $item->planningItem?->name ?? 'Item maintenance',
+                    'item_name' => $item->planningItem?->name ?? 'Item perawatan',
                     'reason' => $item->reason ?: $item->notes,
                     'site_name' => $item->workOrder?->site?->name ?? '-',
                     'region_name' => $item->workOrder?->site?->area?->name ?? '-',
@@ -85,6 +85,14 @@ class ApprovalQueueController extends Controller
                             ? $item->previous_due_date?->toDateString() ?? $currentDueDate
                             : $currentDueDate),
                     'new_due_date' => $item->new_due_date?->toDateString(),
+                    // KM ikut ditampilkan: penundaan mengubah jatuh tempo KM juga,
+                    // dan Spv perlu melihat angka yang ia setujui.
+                    'due_km' => $baselineMissing
+                        ? null
+                        : ($item->action === 'postpone'
+                            ? $item->previous_due_km ?? $item->unitPlanning?->next_due_km
+                            : $item->unitPlanning?->next_due_km),
+                    'new_due_km' => $item->new_due_km,
                     'assigned_mechanic_name' => $item->workOrder?->assignedMechanic?->name,
                     'scheduled_date' => $item->scheduled_date?->toDateString(),
                     'waiting_hours' => $waitingHours,
@@ -143,7 +151,7 @@ class ApprovalQueueController extends Controller
                 }
 
                 if (! ($item->unitPlanning?->isDueEligible() ?? false)) {
-                    abort(422, 'Baseline item belum diisi. Item tidak dapat diproses melalui antrean approval.');
+                    abort(422, 'Data awal item belum diisi. Item tidak dapat diproses melalui antrean persetujuan.');
                 }
 
                 if ($payload['decision'] === 'approve') {

@@ -27,7 +27,7 @@ const keyDescriptions: Record<string, string> = {
     ancang_ancang_days: 'Berapa hari sebelum jatuh tempo, pratinjau ancang-ancang ditampilkan.',
     upcoming_km: 'Berapa KM sebelum jatuh tempo, item tampil di pratinjau mendatang.',
     upcoming_days: 'Berapa hari sebelum jatuh tempo, item tampil di pratinjau mendatang.',
-    high_usage_threshold: 'Persentase pemakaian KM yang dianggap tinggi (memicu flag High Usage).',
+    high_usage_threshold: 'Persentase pemakaian KM yang dianggap tinggi (memicu penanda Pemakaian Tinggi).',
     min_inspection_data: 'Minimum jumlah log inspeksi yang diperlukan untuk menghitung proyeksi.',
     rolling_window_days: 'Berapa hari ke belakang dipakai untuk menghitung rata-rata pemakaian KM.',
     km_input_summary_interval_days: 'Jarak hari antar-pengiriman notifikasi ringkasan input KM untuk Planner Area dan Spv HO.',
@@ -71,7 +71,7 @@ export default function Index({ auth, systemThresholds }: PageProps<{ systemThre
                                                 <TableCell>{threshold.updated_by?.name ?? '-'}</TableCell>
                                                 <TableCell>
                                                     <div className="flex flex-wrap gap-2">
-                                                        <Link className="text-sm font-medium text-primary hover:underline" href={route('system-thresholds.edit', threshold.id)}>Edit</Link>
+                                                        <Link className="text-sm font-medium text-primary hover:underline" href={route('system-thresholds.edit', threshold.id)}>Ubah</Link>
                                                         <DangerButton onClick={() => destroy(threshold)}>Hapus</DangerButton>
                                                     </div>
                                                 </TableCell>

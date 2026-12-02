@@ -62,7 +62,7 @@ class ProjectionExportTest extends TestCase
 
         $this->assertSame(['Rekap', 'Detail'], $spreadsheet->getSheetNames());
         $this->assertEqualsCanonicalizing(['Kalimantan', 'Sulawesi'], array_column($this->detailRows($spreadsheet), 2));
-        $this->assertStringContainsString('Filter: Semua Region / Semua Site', $spreadsheet->getSheetByName('Rekap')->getCell('A1')->getValue());
+        $this->assertStringContainsString('Filter: Semua Wilayah / Semua Lokasi', $spreadsheet->getSheetByName('Rekap')->getCell('A1')->getValue());
         $this->assertSame(2, $this->grandTotal($spreadsheet));
     }
 
@@ -132,7 +132,7 @@ class ProjectionExportTest extends TestCase
 
         foreach ([[$ownSite->region_id, 1], [null, 2]] as [$regionId, $expectedCount]) {
             $spreadsheet = $this->download($user, ['region_id' => $regionId]);
-            $this->assertSame($expectedCount.' item tidak diproyeksikan (tanggal due tanpa data terakhir ganti)', $spreadsheet->getSheetByName('Rekap')->getCell('A2')->getValue());
+            $this->assertSame($expectedCount.' item tidak diproyeksikan (tanggal jatuh tempo tanpa data terakhir ganti)', $spreadsheet->getSheetByName('Rekap')->getCell('A2')->getValue());
         }
     }
 
@@ -188,9 +188,9 @@ class ProjectionExportTest extends TestCase
 
         $spreadsheet = $this->download(User::factory()->create(['role' => UserRole::SpvHo]), ['months' => 3]);
         $summary = $spreadsheet->getSheetByName('Rekap');
-        $this->assertSame(['Kelompok Model', 'Item', 'Lewat Due', 'Tanpa Tanggal', 'Okt 2026 (31 Okt)', 'Nov 2026', 'Des 2026', 'Jan 2027 (s/d 29 Jan)', 'Total'], $summary->rangeToArray('A6:I6')[0]);
+        $this->assertSame(['Kelompok Model', 'Item', 'Lewat Jatuh Tempo', 'Tanpa Tanggal', 'Okt 2026 (31 Okt)', 'Nov 2026', 'Des 2026', 'Jan 2027 (s/d 29 Jan)', 'Total'], $summary->rangeToArray('A6:I6')[0]);
         $this->assertSame(['HILUX 2.4 DC', 'Filter Oli', 1, null, 1, 1, 1, 1, 5], $summary->rangeToArray('A7:I7', null, false, false)[0]);
-        $this->assertSame(['Lewat Due', 'Okt 2026', 'Nov 2026', 'Des 2026', 'Jan 2027'], array_column($this->detailRows($spreadsheet), 6));
+        $this->assertSame(['Lewat Jatuh Tempo', 'Okt 2026', 'Nov 2026', 'Des 2026', 'Jan 2027'], array_column($this->detailRows($spreadsheet), 6));
         $this->assertSame(count($this->detailRows($spreadsheet)), $this->grandTotal($spreadsheet));
     }
 
@@ -234,7 +234,7 @@ class ProjectionExportTest extends TestCase
         $details = $this->detailRows($spreadsheet);
 
         $this->assertSame(2, $sourceResult['excluded_date_without_source_count']);
-        $this->assertSame('2 item tidak diproyeksikan (tanggal due tanpa data terakhir ganti)', $summary->getCell('A2')->getValue());
+        $this->assertSame('2 item tidak diproyeksikan (tanggal jatuh tempo tanpa data terakhir ganti)', $summary->getCell('A2')->getValue());
         $this->assertSame('Angka per item = jumlah unit. Subtotal = jumlah kebutuhan (unit × item).', $summary->getCell('A3')->getValue());
         $this->assertEqualsCanonicalizing(['due_manually_set', 'is_estimated', 'last_done_date'], array_column($details, 4));
         $this->assertStringNotContainsString('Tanpa Sumber', json_encode($summary->toArray()));
@@ -347,7 +347,7 @@ class ProjectionExportTest extends TestCase
         $detail = $spreadsheet->getSheetByName('Detail');
         $rows = array_column($this->detailRows($spreadsheet), null, 4);
 
-        $this->assertSame(['Kelompok Model', 'No Polisi', 'Region', 'Site', 'Item', 'Est. Jatuh Tempo', 'Bucket', 'Hari Terlambat', 'Pemicu', 'Alasan Manual', 'Est. KM Jatuh Tempo', 'Baseline KM Kosong', 'Type Unit'], $detail->rangeToArray('A1:M1')[0]);
+        $this->assertSame(['Kelompok Model', 'No Polisi', 'Wilayah', 'Lokasi', 'Item', 'Est. Jatuh Tempo', 'Kelompok Waktu', 'Hari Terlambat', 'Pemicu', 'Alasan Manual', 'Est. KM Jatuh Tempo', 'KM Data Awal Kosong', 'Tipe Unit'], $detail->rangeToArray('A1:M1')[0]);
         $this->assertSame('KM', $rows['KM Only'][8]);
         $this->assertSame('KM & Tanggal', $rows['Both'][8]);
         $this->assertSame('Tanggal', $rows['Date Only'][8]);
@@ -393,7 +393,7 @@ class ProjectionExportTest extends TestCase
             $isOverdue = $daysLate !== null && $daysLate > 0;
             $cell = $detail->getCell('H'.$row);
             $this->assertSame($isOverdue ? $daysLate : null, $cell->getValue());
-            $this->assertSame($isOverdue, $detail->getCell('G'.$row)->getValue() === 'Lewat Due');
+            $this->assertSame($isOverdue, $detail->getCell('G'.$row)->getValue() === 'Lewat Jatuh Tempo');
             $this->assertSame('0', $detail->getStyle('H'.$row)->getNumberFormat()->getFormatCode());
 
             if ($isOverdue) {
